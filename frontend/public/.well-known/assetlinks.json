@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uz.multikids.app",
+      "sha256_cert_fingerprints": ["82:60:78:D2:9A:70:2F:E0:D7:EE:0B:A3:0C:84:62:02:C3:C5:82:F3:A3:C4:16:CF:2F:C6:6E:FE:84:85:F8:8E"]
+    }
+  }
+]

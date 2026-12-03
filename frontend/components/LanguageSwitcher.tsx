@@ -8,7 +8,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useI18n();
   const { user, updateProfile } = useAuth();
   return (
-    <div role="radiogroup" aria-label="Til / Тил / Язык" className={`inline-flex overflow-hidden rounded-xl ring-2 ring-blue-100 ${className}`}>
+    <div role="radiogroup" aria-label="Til / Тил / Язык" className={`inline-flex gap-0.5 rounded-full bg-blue-50 p-1 ring-1 ring-blue-200 ${className}`}>
       {LOCALES.map((l) => (
         <button
           key={l.id}
@@ -21,7 +21,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
             // Serverda faqat "uz" va "ru" saqlanadi (kirill — o‘zbek tilining yozuvi, matn mijozda o‘giriladi)
             if (user) void updateProfile({ locale: l.id === "ru" ? "ru" : "uz" }).catch(() => {});
           }}
-          className={`px-2.5 py-1 text-xs font-extrabold ${locale === l.id ? "bg-blue-600 text-white" : "bg-white text-blue-800 hover:bg-blue-50"}`}
+          className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition ${locale === l.id ? "bg-white text-blue-950 shadow-sm" : "text-slate-600 hover:text-blue-900"}`}
         >
           {l.short}
         </button>

@@ -17,12 +17,12 @@ import {
   dayInZone,
 } from "./quizEngine.js";
 import { awardAchievement } from "./rewards.js";
-import { isOffered, subjectsForGrade } from "./curriculum.js";
+import { isOffered, SUBJECTS } from "./curriculum.js";
 import { TESTS, TEST_BY_ID, UNLOCK_ACCURACY, levelTargetDifficulty, modeForTest, markFor } from "./tests.js";
 
 const SESSION_TTL = "24 hours";
 const DEADLINE_GRACE_MS = 5000; // imtihonda tarmoq kechikishi uchun qo‘shimcha vaqt
-const SUBJECT_COUNT = 6;
+const SUBJECT_COUNT = SUBJECTS.length;
 
 // ---------- Yordamchilar ----------
 
@@ -287,8 +287,8 @@ async function evaluateAchievements(c, child, dayStreak) {
     perfect: Boolean(rows[0].perfect),
     bestAnswerStreak: rows[0].best_answer_streak,
     subjects: rows[0].subjects,
-    // "Barcha fanlar": 6 xil fandan test; sinfda fanlar kamroq bo‘lsa (masalan, SAT: 2 ta) — shuncha.
-    subjectGoal: Math.min(SUBJECT_COUNT, subjectsForGrade(child.grade).length || SUBJECT_COUNT),
+    // "Barcha fanlar": har bir fandan kamida bitta test.
+    subjectGoal: SUBJECT_COUNT,
     lifetimePoints: rows[0].lifetime_points,
     dayStreak,
   };

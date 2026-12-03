@@ -2,9 +2,10 @@
 
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
-import { AppHeader, Alert, Button, Card, Field, PageLoader } from "@/components/ui";
+import { Lock, LockOpen, Monitor, Moon, Sun, Volume2 } from "lucide-react";
+import { AppHeader, Alert, Button, Card, Field, Ico, PageLoader } from "@/components/ui";
 import { MascotAvatar } from "@/components/MascotAvatar";
-import { CHARACTERS, GRADES, MODULES, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
+import { CHARACTERS, GRADES, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { useCurriculum } from "@/lib/curriculum";
 import { useAuth, useRequireUser } from "@/lib/auth";
 import { api, ApiError, childStore, parentStore, type HeroInfo } from "@/lib/api";
@@ -48,7 +49,9 @@ function GradeLock({ onUnlocked }: { onUnlocked: () => void }) {
 
   return (
     <div className="mt-3 space-y-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
-      <p className="font-bold">{t("🔒 Boshlang‘ich sinfdan o‘tish uchun ota-ona PIN-kodi kerak.")}</p>
+      <p className="font-bold">
+        <Ico icon={Lock} /> {t("Sinfni o‘zgartirish uchun ota-ona PIN-kodi kerak.")}
+      </p>
       {hasPin === false ? (
         <>
           <p>{t("Avval ota-ona bo‘limida PIN-kod o‘rnating.")}</p>
@@ -71,7 +74,7 @@ function GradeLock({ onUnlocked }: { onUnlocked: () => void }) {
             />
           </label>
           <Button type="submit" loading={busy} disabled={pin.length < 4}>
-            {t("🔓 Ota-ona sifatida ochish")}
+            <Ico icon={LockOpen} /> {t("Ota-ona sifatida ochish")}
           </Button>
         </form>
       )}
@@ -86,7 +89,6 @@ function GradeLock({ onUnlocked }: { onUnlocked: () => void }) {
  */
 function GradeChangeDialog({ current, onClose }: { current: Grade; onClose: () => void }) {
   const t = useT();
-  const needPin = current <= 4; // boshlang‘ich sinfdan o‘tish — ota-ona PIN-kodi bilan
   const [unlocked, setUnlocked] = useState(() => parentStore.get() !== null);
   const [target, setTarget] = useState<Grade | null>(null);
   const [busy, setBusy] = useState(false);
@@ -118,36 +120,29 @@ function GradeChangeDialog({ current, onClose }: { current: Grade; onClose: () =
         <p className="rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
           {t("Sinf almashtirilganda hozirgi sinfdagi barcha yutuqlar shu sinfda saqlanadi. Boshqa sinfga o‘tsangiz, qolgan hammasi (ball, daraja, yutuqlar, natijalar) yangi sinfda noldan boshlanadi. Avvalgi sinfga qaytsangiz, o‘sha yutuqlar qaytadi.")}
         </p>
-        {MODULES.map((m) => (
-          <fieldset key={m.id} className="space-y-1.5">
-            <legend className="text-sm font-bold text-slate-600">
-              {t(m.title)} ({t(m.ages)})
-            </legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(m.title)}>
-              {GRADES.filter((g) => m.grades.includes(g.id)).map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={target === g.id}
-                  disabled={g.id === current}
-                  onClick={() => setTarget(g.id)}
-                  className={`rounded-2xl px-4 py-2 font-bold ring-2 transition disabled:cursor-not-allowed disabled:opacity-40 ${target === g.id ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-slate-700 ring-blue-100 hover:ring-blue-300"}`}
-                >
-                  {gradeLabel(t, g.id)}
-                  {g.id === current && ` · ${t("hozirgi")}`}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-        {needPin && !unlocked && <GradeLock onUnlocked={() => setUnlocked(true)} />}
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Sinf")}>
+          {GRADES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="radio"
+              aria-checked={target === g.id}
+              disabled={g.id === current}
+              onClick={() => setTarget(g.id)}
+              className={`rounded-2xl px-4 py-2 font-bold ring-2 transition disabled:cursor-not-allowed disabled:opacity-40 ${target === g.id ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-slate-700 ring-blue-100 hover:ring-blue-300"}`}
+            >
+              {gradeLabel(t, g.id)}
+              {g.id === current && ` · ${t("hozirgi")}`}
+            </button>
+          ))}
+        </div>
+        {!unlocked && <GradeLock onUnlocked={() => setUnlocked(true)} />}
         {error && <Alert>{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             {t("Bekor qilish")}
           </Button>
-          <Button onClick={confirm} loading={busy} disabled={!target || (needPin && !unlocked)}>
+          <Button onClick={confirm} loading={busy} disabled={!target || !unlocked}>
             {t("Sinfga o‘tish")}
           </Button>
         </div>
@@ -164,7 +159,6 @@ function ProfileForm() {
   const [mascot, setMascot] = useState<MascotId | null>(user!.profile.mascot);
   const grade = user!.profile.grade!;
   const [subject, setSubject] = useState<Subject>(user!.profile.subject!);
-  const junior = user!.profile.module === "junior";
   const curriculum = useCurriculum();
   const subjectOptions = curriculum.subjects(grade);
   const [heroes, setHeroes] = useState<Map<string, HeroInfo>>(new Map());
@@ -173,7 +167,7 @@ function ProfileForm() {
       .then((r) => setHeroes(new Map(r.heroes.map((h) => [h.id, h]))))
       .catch(() => {});
   }, []);
-  const [look, setLook] = useState(() => (typeof window === "undefined" ? { theme: "system" as Theme, size: "normal" as FontSize } : readAppearance()));
+  const [look, setLook] = useState(() => (typeof window === "undefined" ? { theme: "light" as Theme, size: "normal" as FontSize } : readAppearance()));
   const changeLook = (patch: Partial<{ theme: Theme; size: FontSize }>) => {
     const next = { ...look, ...patch };
     setLook(next);
@@ -188,7 +182,7 @@ function ProfileForm() {
     setBusy(true);
     setMsg(null);
     try {
-      await updateProfile({ name: name.trim(), ...(junior && mascot ? { mascot } : {}), subject, soundEnabled: sound });
+      await updateProfile({ name: name.trim(), ...(mascot ? { mascot } : {}), subject, soundEnabled: sound });
       setMsg({ tone: "info", text: t("✓ O‘zgarishlar saqlandi!") });
     } catch (e) {
       setMsg({ tone: "error", text: e instanceof Error ? e.message : t("Saqlab bo‘lmadi") });
@@ -207,7 +201,6 @@ function ProfileForm() {
         <Card className="space-y-6">
           <Field label={t("Ism")} name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
           <p className="-mt-3 text-sm text-slate-500">{t("Email:")} {user!.email}</p>
-          {junior && (
           <div>
             <p className="mb-2 text-sm font-bold text-slate-700">{t("Qahramon")}</p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -222,19 +215,18 @@ function ProfileForm() {
                 >
                   <MascotAvatar character={c} size={60} />
                   <span className="text-xs font-bold">{t(c.name)}</span>
-                  {heroes.size > 0 && !heroes.get(c.id)?.unlocked && user!.profile.mascot !== c.id && <span className="text-[10px] font-bold text-amber-700">{t("🔒 yopiq")}</span>}
+                  {heroes.size > 0 && !heroes.get(c.id)?.unlocked && user!.profile.mascot !== c.id && <span className="text-[10px] font-bold text-amber-700"><Ico icon={Lock} /> {t("yopiq")}</span>}
                 </button>
               ))}
             </div>
           </div>
-          )}
           <InstallApp />
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-bold text-slate-700">{t("Ko‘rinish (shu qurilmada)")}</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Mavzu")}>
-              {([["light", t("☀️ Yorug‘")], ["dark", t("🌙 Qorong‘i")], ["system", t("🖥 Tizim")]] as const).map(([v, label]) => (
+              {([["light", Sun, t("Yorug‘")], ["dark", Moon, t("Qorong‘i")], ["system", Monitor, t("Tizim")]] as const).map(([v, icon, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={look.theme === v} onClick={() => changeLook({ theme: v })} className={`rounded-2xl px-4 py-2 font-bold ring-2 ${look.theme === v ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-slate-700 ring-blue-100 hover:ring-blue-300"}`}>
-                  {label}
+                  <Ico icon={icon} /> {label}
                 </button>
               ))}
             </div>
@@ -250,7 +242,7 @@ function ProfileForm() {
             <legend className="mb-1 text-sm font-bold text-slate-700">{t("Ovoz")}</legend>
             <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-blue-50/60 px-4 py-2 font-bold text-slate-700">
               <input type="checkbox" className="h-5 w-5 accent-blue-600" checked={sound} onChange={(e) => setSound(e.target.checked)} />
-              {t("🔊 O‘yin ovozlari")}
+              <Ico icon={Volume2} className="text-blue-600" /> {t("O‘yin ovozlari")}
             </label>
           </fieldset>
           <div>
@@ -268,8 +260,7 @@ function ProfileForm() {
             <div className="flex flex-wrap gap-2">
               {subjectOptions.map(({ id, ready, meta }) => (
                 <button key={id} onClick={() => setSubject(id)} disabled={!ready} aria-pressed={subject === id} className={`${chip(subject === id)} disabled:cursor-not-allowed disabled:opacity-50`} title={ready ? undefined : t("Tez orada")}>
-                  {junior ? `${meta.emoji} ` : ""}
-                  {t(meta.title)}
+                  <Ico icon={meta.icon} /> {t(meta.title)}
                 </button>
               ))}
             </div>

@@ -56,7 +56,7 @@ function icon(size, { rounded, scale }) {
   const buf = Buffer.alloc(size * size * 4);
   const SS = 3;
   const r = size * 0.22;
-  const bg = [37, 99, 235];
+  const bg = [35, 145, 79];
   const fg = [255, 255, 255];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {

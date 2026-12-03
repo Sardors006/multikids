@@ -6,12 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { Alert, Button, Card, Field, Logo } from "./ui";
+import { PartyPopper, TriangleAlert } from "lucide-react";
+import { Alert, Button, Card, Field, Ico, Logo } from "./ui";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { nextStepFor, useAuth } from "@/lib/auth";
-import { MODULE_BY_ID, type ModuleId } from "@/lib/data";
-import { isModuleId, moduleStore } from "@/lib/module";
-import { useModule } from "@/lib/module-context";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Email manzilni to‘g‘ri kiriting"),
@@ -23,7 +21,7 @@ const registerSchema = z
     email: z.string().trim().email("Email manzilni to‘g‘ri kiriting"),
     password: z.string().min(6, "Parol kamida 6 belgidan iborat bo‘lsin"),
     confirm: z.string(),
-    // Ota-ona roziligi faqat boshlang‘ich modulda (1–4-sinf) so‘raladi; tekshiruv onSubmit ichida.
+    // Bola nomidan ota-ona rozilik beradi; tekshiruv onSubmit ichida.
     consent: z.string().optional(),
   })
   .refine((d) => d.password === d.confirm, { message: "Parollar bir xil emas", path: ["confirm"] });
@@ -36,26 +34,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
-  const { setModule } = useModule();
-  const [chosen, setChosen] = useState<ModuleId | null>(null);
-  // 1–4-sinf (yoki modul tanlanmagan): bola nomidan ota-ona rozilik beradi. 5-sinfdan SAT gacha: foydalanuvchining o‘zi,
-  // ota-ona tasdig‘i so‘ralmaydi; ro‘yxatdan o‘tish Maxfiylik siyosatiga rozilik hisoblanadi.
-  const needsParent = chosen === null || chosen === "junior";
 
   useEffect(() => {
     if (!loading && user && !busy) router.replace(nextStepFor(user));
   }, [user, loading, busy, router]);
-
-  // Bosh sahifada tanlangan modul (?module=...) eslab qolinadi va ko‘rinish shunga moslanadi.
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("module");
-    if (isModuleId(fromUrl)) {
-      moduleStore.set(fromUrl);
-      setModule(fromUrl);
-    }
-    const m = isModuleId(fromUrl) ? fromUrl : moduleStore.get();
-    queueMicrotask(() => setChosen(m));
-  }, [setModule]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,7 +45,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     const parsed = (mode === "login" ? loginSchema : registerSchema).safeParse(data);
     const errs: Record<string, string> = {};
     if (!parsed.success) for (const i of parsed.error.issues) errs[String(i.path[0])] ??= t(i.message);
-    if (mode === "register" && needsParent && data.consent !== "on") errs.consent = t("Davom etish uchun ota-ona roziligi kerak");
+    if (mode === "register" && data.consent !== "on") errs.consent = t("Davom etish uchun ota-ona roziligi kerak");
     if (!parsed.success || Object.keys(errs).length) {
       setErrors(errs);
       return;
@@ -95,18 +77,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <Card>
           <h1 className="text-2xl font-black text-blue-950">{mode === "login" ? t("Qaytganingdan xursandmiz!") : t("Xush kelibsiz!")}</h1>
           <p className="mb-5 mt-1 text-slate-500">{mode === "login" ? t("Hisobingizga kiring") : t("Yangi hisob yarating — bu bir daqiqa oladi")}</p>
-          {mode === "register" && chosen && (
-            <p className="-mt-2 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-blue-50 px-3 py-2 text-sm font-bold text-blue-900">
-              <span>
-                {t("Tanlangan modul:")} {t(MODULE_BY_ID[chosen].title)} ({t(MODULE_BY_ID[chosen].ages)})
-              </span>
-              <Link href="/" className="ml-auto text-blue-700 underline">
-                {t("O‘zgartirish")}
-              </Link>
-            </p>
-          )}
           {success ? (
-            <Alert tone="info">{chosen && chosen !== "junior" ? t("🎉 Ro‘yxatdan muvaffaqiyatli o‘tdingiz! Endi sinf va fanni tanlaymiz…") : t("🎉 Ro‘yxatdan muvaffaqiyatli o‘tdingiz! Endi qahramon tanlaymiz…")}</Alert>
+            <Alert tone="info">
+              <Ico icon={PartyPopper} /> {t("Ro‘yxatdan muvaffaqiyatli o‘tdingiz! Endi qahramon tanlaymiz…")}
+            </Alert>
           ) : (
             <form onSubmit={onSubmit} noValidate className="space-y-4">
               {serverError && <Alert>{serverError}</Alert>}
@@ -114,16 +88,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               <Field label={t("Email manzil")} name="email" type="email" autoComplete="email" placeholder={t("ota-ona@email.uz")} error={errors.email} />
               <Field label={t("Parol")} name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} error={errors.password} />
               {mode === "register" && <Field label={t("Parolni tasdiqlang")} name="confirm" type="password" autoComplete="new-password" error={errors.confirm} />}
-              {mode === "register" && !needsParent && (
-                <p className="text-sm font-semibold text-slate-600">
-                  {t("Ro‘yxatdan o‘tish orqali")}{" "}
-                  <Link href="/privacy" target="_blank" className="text-blue-700 underline">
-                    {t("Maxfiylik siyosati")}
-                  </Link>
-                  {t("ga rozilik bildirasiz.")}
-                </p>
-              )}
-              {mode === "register" && needsParent && (
+              {mode === "register" && (
                 <div>
                   <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-slate-700">
                     <input type="checkbox" name="consent" className="mt-1 h-5 w-5 shrink-0 accent-blue-600" aria-invalid={!!errors.consent} />
@@ -135,7 +100,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                       {t("ga roziman.")}
                     </span>
                   </label>
-                  {errors.consent && <p className="mt-1 text-sm font-semibold text-red-600">⚠ {errors.consent}</p>}
+                  {errors.consent && (
+                    <p className="mt-1 text-sm font-semibold text-red-600">
+                      <Ico icon={TriangleAlert} /> {errors.consent}
+                    </p>
+                  )}
                 </div>
               )}
               <Button type="submit" loading={busy} className="w-full">

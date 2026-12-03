@@ -2,7 +2,8 @@
 
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
-import { Button } from "./ui";
+import { Smartphone } from "lucide-react";
+import { Button, Ico } from "./ui";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -42,10 +43,15 @@ export function InstallApp() {
           setEvt(null);
         }}
       >
-        {t("📲 Ilovani telefonga o‘rnatish")}
+        <Ico icon={Smartphone} /> {t("Ilovani telefonga o‘rnatish")}
       </Button>
     );
   }
-  if (ios) return <p className="text-sm text-slate-600">{t("📲 iPhone’da o‘rnatish: Safari’da “Ulashish” tugmasini bosing va “Bosh ekranga qo‘shish”ni tanlang.")}</p>;
+  if (ios)
+    return (
+      <p className="text-sm text-slate-600">
+        <Ico icon={Smartphone} /> {t("iPhone’da o‘rnatish: Safari’da “Ulashish” tugmasini bosing va “Bosh ekranga qo‘shish”ni tanlang.")}
+      </p>
+    );
   return null;
 }

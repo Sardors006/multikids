@@ -3,7 +3,8 @@
 import { useContentT, useT } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { AppHeader, Alert, Button, Card, PageLoader } from "@/components/ui";
+import { CalendarDays, Target, Zap } from "lucide-react";
+import { AppHeader, Alert, Button, Card, Ico, PageLoader } from "@/components/ui";
 import { api, type DailyData, type WeeklyData } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
 import { confetti, playSound } from "@/lib/effects";
@@ -45,7 +46,7 @@ export default function TasksPage() {
         playSound("win", sound);
         confetti(1);
       } else playSound("wrong", sound);
-      if (r.newAchievements?.length) setMessage({ tone: "info", text: `${t("🏅 Yangi yutuq:")} ${r.newAchievements.map((a) => t(a.title)).join(", ")}` });
+      if (r.newAchievements?.length) setMessage({ tone: "info", text: `${t("Yangi yutuq:")} ${r.newAchievements.map((a) => t(a.title)).join(", ")}` });
       await Promise.all([refresh(), load()]);
     } catch (e) {
       setMessage({ tone: "error", text: e instanceof Error ? e.message : t("Javobni yuborib bo‘lmadi") });
@@ -62,7 +63,7 @@ export default function TasksPage() {
       setWeekly(r);
       playSound("coin", sound);
       confetti(0.7);
-      setMessage({ tone: "info", text: `${t("🎁 +{n} ball olindi!", { n: r.earned ?? 0 })}${r.newAchievements?.length ? ` ${t("Yutuq:")} ${r.newAchievements.map((a) => t(a.title)).join(", ")}` : ""}` });
+      setMessage({ tone: "info", text: `${t("+{n} ball olindi!", { n: r.earned ?? 0 })}${r.newAchievements?.length ? ` ${t("Yutuq:")} ${r.newAchievements.map((a) => t(a.title)).join(", ")}` : ""}` });
       await refresh();
     } catch (e) {
       setMessage({ tone: "error", text: e instanceof Error ? e.message : t("Mukofotni olib bo‘lmadi") });
@@ -76,7 +77,9 @@ export default function TasksPage() {
     <>
       <AppHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6">
-        <h1 className="text-3xl font-black text-blue-950">{t("🎯 Vazifalar")}</h1>
+        <h1 className="text-3xl font-black text-blue-950">
+          <Ico icon={Target} className="text-blue-600" /> {t("Vazifalar")}
+        </h1>
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         {!daily && !message && <PageLoader />}
 
@@ -85,7 +88,7 @@ export default function TasksPage() {
             <Card>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="daily-title" className="text-xl font-black text-blue-950">
-                  {t("⚡ Kun savoli")}
+                  <Ico icon={Zap} className="text-orange-500" /> {t("Kun savoli")}
                 </h2>
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-black text-amber-800">{t("To‘g‘ri javob uchun +{n} ball", { n: daily.points })}</span>
               </div>
@@ -125,7 +128,7 @@ export default function TasksPage() {
           <section aria-labelledby="weekly-title">
             <Card>
               <h2 id="weekly-title" className="mb-1 text-xl font-black text-blue-950">
-                {t("📅 Haftalik topshiriqlar")}
+                <Ico icon={CalendarDays} className="text-blue-600" /> {t("Haftalik topshiriqlar")}
               </h2>
               <p className="mb-3 text-sm text-slate-500">{t("Hafta dushanbadan boshlanadi. Hammasini bajarsangiz, “Hafta qahramoni” yutug‘ini olasiz.")}</p>
               <ul className="space-y-3 p-0">

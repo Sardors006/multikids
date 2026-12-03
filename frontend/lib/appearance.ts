@@ -9,9 +9,9 @@ const KEY = "multikids-appearance";
 export function readAppearance(): { theme: Theme; size: FontSize } {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { theme: ["light", "dark", "system"].includes(v.theme) ? v.theme : "system", size: ["normal", "large", "xlarge"].includes(v.size) ? v.size : "normal" };
+    return { theme: ["light", "dark", "system"].includes(v.theme) ? v.theme : "light", size: ["normal", "large", "xlarge"].includes(v.size) ? v.size : "normal" };
   } catch {
-    return { theme: "system", size: "normal" };
+    return { theme: "light", size: "normal" };
   }
 }
 
@@ -29,4 +29,4 @@ export function saveAppearance(v: { theme: Theme; size: FontSize }) {
 }
 
 /** Sahifa chizilishidan oldin ishlaydigan qisqa skript (miltillashning oldini oladi). */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var v=JSON.parse(localStorage.getItem("${KEY}")||"{}");var d=v.theme==="dark"||((v.theme==="system"||!v.theme)&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.theme=d?"dark":"light";e.dataset.size=v.size||"normal"}catch(x){}})()`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var v=JSON.parse(localStorage.getItem("${KEY}")||"{}");var d=v.theme==="dark"||(v.theme==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.theme=d?"dark":"light";e.dataset.size=v.size||"normal"}catch(x){}})()`;

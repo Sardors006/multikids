@@ -6,6 +6,7 @@ import { CHARACTER_BY_ID, REWARDS } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 import type { MascotProps, Mood } from "./three/Mascot";
 import { MascotAvatar } from "./MascotAvatar";
+import { Ico } from "./ui";
 
 const MascotScene = dynamic(() => import("./three/MascotScene"), {
   ssr: false,
@@ -68,7 +69,11 @@ export function MascotView(props: MascotProps & { className?: string; compact?: 
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
           <MascotAvatar character={c} size={140} />
           <p className="text-sm text-slate-500">{t("3D ko‘rinish bu qurilmada ishlamaydi, lekin darslar to‘liq ishlaydi.")}</p>
-          <p className="text-2xl">{props.equipped.map((r) => REWARDS[r].emoji).join(" ")}</p>
+          <p className="flex gap-2 text-2xl text-blue-700">
+            {props.equipped.map((r) => (
+              <Ico key={r} icon={REWARDS[r].icon} />
+            ))}
+          </p>
         </div>
       )}
       <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-blue-700 shadow-sm">

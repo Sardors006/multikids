@@ -2,6 +2,7 @@
 
 import { useT } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { WifiOff } from "lucide-react";
 import { Button, Card, Logo } from "@/components/ui";
 
 export default function OfflinePage() {
@@ -13,9 +14,7 @@ export default function OfflinePage() {
         <LanguageSwitcher />
       </div>
       <Card className="text-center">
-        <p className="text-6xl" aria-hidden>
-          📡
-        </p>
+        <WifiOff aria-hidden className="mx-auto size-14 text-blue-600" />
         <h1 className="mt-2 text-2xl font-black text-blue-950">{t("Internet yo‘q")}</h1>
         <p className="mt-2 text-slate-600">
           {t("Testlar va natijalar serverda tekshiriladi va saqlanadi, shuning uchun ular uchun internet kerak. Aloqa tiklangach, davom etasiz — yechilgan javoblaringiz yo‘qolmaydi.")}

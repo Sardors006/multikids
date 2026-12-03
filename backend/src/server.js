@@ -13,8 +13,7 @@ import { TESTS } from "./tests.js";
 import { limit, reset as resetLimit } from "./rateLimit.js";
 import { hasConsent, recordConsent, pinStatus, setPin, checkPin, overview, deleteChild, deleteAccount, requestPasswordReset, resetPassword } from "./parent.js";
 import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWeekly, listHeroes, assertHeroUnlocked } from "./gamification.js";
-import { SUBJECTS, GRADES } from "./questions/index.js";
-import { MODULES, ALL_GRADES, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
+import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -157,8 +156,8 @@ app.post("/api/auth/reset", rateLimit("reset", 10, 3600), async (req, res) => {
 // --- Profil ---
 app.get("/api/me", auth, async (req, res) => res.json({ user: await userPayload(req.user, req.child) }));
 
-// Sinf: 1–11 va maxsus modul (SAT = 12). Qaysi fan qaysi sinfda bor — curriculum.js.
-const gradeSchema = z.number().int().refine((g) => ALL_GRADES.includes(g));
+// Sinf: 1–4. Qaysi fan qaysi sinfda bor — curriculum.js.
+const gradeSchema = z.number().int().refine((g) => GRADES.includes(g));
 
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(30).optional(),
@@ -202,13 +201,12 @@ app.patch("/api/me", auth, async (req, res) => {
 });
 
 // Sinfni almashtirish: har bir sinf — alohida profil. Eski sinfdagi hamma narsa o‘sha profilda saqlanadi, yangi sinf noldan
-// boshlanadi, avvalgisiga qaytsangiz eski yutuqlar qaytadi. 5-sinfdan boshlab ota-ona tasdig‘i kerak emas;
-// boshlang‘ich (1–4) sinfdan o‘zgartirish ota-ona PIN-kodi bilan.
+// boshlanadi, avvalgisiga qaytsangiz eski yutuqlar qaytadi. O‘zgartirish ota-ona PIN-kodi bilan.
 app.post("/api/me/grade", auth, async (req, res) => {
   const parsed = z.object({ grade: gradeSchema }).safeParse(req.body);
   if (!parsed.success) throw bad("Sinf noto‘g‘ri");
-  if (req.child.grade != null && req.child.grade <= 4 && parsed.data.grade !== req.child.grade) {
-    assertParent(req, "Boshlang‘ich sinfdan o‘tish uchun ota-ona PIN-kodini kiriting.");
+  if (req.child.grade != null && parsed.data.grade !== req.child.grade) {
+    assertParent(req, "Sinfni o‘zgartirish uchun ota-ona PIN-kodini kiriting.");
   }
   const childId = await switchGrade(req.child, parsed.data.grade);
   res.json({ childId, user: await userPayload(req.user, await resolveChild(req.user.id, childId)) });
@@ -337,21 +335,18 @@ app.delete("/api/parent/account", auth, parentOnly, rateLimit("delete-account", 
 
 app.get("/api/progress", auth, async (req, res) => res.json(await getProgress(req.child, subjectsForGrade(req.child.grade ?? 1))));
 
-// --- O‘quv dasturi (ochiq): modullar, sinflar, fanlar va savollar bazasi holati ---
+// --- O‘quv dasturi (ochiq): sinflar, fanlar va savollar bazasi holati ---
 app.get("/api/curriculum", async (_req, res) => {
   const { rows } = await pool.query("SELECT grade, subject, count(*)::int AS n FROM questions WHERE active GROUP BY grade, subject");
   const count = new Map(rows.map((r) => [`${r.grade}:${r.subject}`, r.n]));
   res.set("Cache-Control", "public, max-age=300");
   res.json({
-    modules: MODULES.map((m) => ({
-      id: m.id,
-      grades: m.grades.map((grade) => ({
-        grade,
-        subjects: subjectsForGrade(grade).map((id) => {
-          const questions = count.get(`${grade}:${id}`) ?? 0;
-          return { id, questions, ready: questions >= READY_MIN_QUESTIONS };
-        }),
-      })),
+    grades: GRADES.map((grade) => ({
+      grade,
+      subjects: subjectsForGrade(grade).map((id) => {
+        const questions = count.get(`${grade}:${id}`) ?? 0;
+        return { id, questions, ready: questions >= READY_MIN_QUESTIONS };
+      }),
     })),
   });
 });

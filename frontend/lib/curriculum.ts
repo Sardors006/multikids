@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { API_URL } from "./api";
-import { MODULES, SUBJECTS, type Grade, type ModuleId, type Subject } from "./data";
+import { GRADES, SUBJECTS, type Grade, type Subject } from "./data";
 
-// O‘quv dasturi serverdan olinadi (/api/curriculum): qaysi sinfda qaysi fan bor va savollari tayyormi.
+// O‘quv dasturi serverdan olinadi (/api/curriculum): har bir sinf fanlari va savollari tayyormi.
 export type CurriculumSubject = { id: Subject; questions: number; ready: boolean };
 export type CurriculumGrade = { grade: Grade; subjects: CurriculumSubject[] };
-export type Curriculum = { modules: { id: ModuleId; grades: CurriculumGrade[] }[] };
+export type Curriculum = { grades: CurriculumGrade[] };
 
 let cache: Curriculum | null = null;
 let inflight: Promise<Curriculum | null> | null = null;
@@ -25,9 +25,6 @@ function load(): Promise<Curriculum | null> {
   return inflight;
 }
 
-/** Server javob bermasa: boshlang‘ich modulning 6 ta fani ko‘rsatiladi, boshqa sinflar uchun bo‘sh ro‘yxat. */
-const FALLBACK_JUNIOR: Subject[] = ["mathematics", "native-language", "reading", "natural-science", "english", "russian"];
-
 export function useCurriculum() {
   const [data, setData] = useState<Curriculum | null>(cache);
   const [failed, setFailed] = useState(false);
@@ -43,13 +40,13 @@ export function useCurriculum() {
     };
   }, []);
 
-  const grades = (module: ModuleId): Grade[] => data?.modules.find((m) => m.id === module)?.grades.map((g) => g.grade) ?? MODULES.find((m) => m.id === module)!.grades;
+  const grades = (): Grade[] => data?.grades.map((g) => g.grade) ?? GRADES.map((g) => g.id);
 
-  /** Sinfdagi fanlar (server tartibida). `ready=false` — savollar hali yetarli emas ("Tez orada"). */
+  /** Sinfdagi fanlar (server tartibida). `ready=false` — savollar hali yetarli emas ("Tez orada"). Server javob bermasa — barcha fanlar. */
   const subjects = (grade: Grade | null | undefined): (CurriculumSubject & { meta: (typeof SUBJECTS)[number] })[] => {
     if (!grade) return [];
-    const found = data?.modules.flatMap((m) => m.grades).find((g) => g.grade === grade)?.subjects;
-    const list: CurriculumSubject[] = found ?? (failed && grade <= 4 ? FALLBACK_JUNIOR.map((id) => ({ id, questions: 0, ready: true })) : []);
+    const found = data?.grades.find((g) => g.grade === grade)?.subjects;
+    const list: CurriculumSubject[] = found ?? (failed ? SUBJECTS.map(({ id }) => ({ id, questions: 0, ready: true })) : []);
     return list.map((s) => ({ ...s, meta: SUBJECTS.find((x) => x.id === s.id)! })).filter((s) => s.meta);
   };
 

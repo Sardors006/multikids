@@ -68,19 +68,6 @@ test("har bir sinf — alohida profil: yutuqlar o‘z sinfida qoladi, yangi sinf
   assert.deepEqual(again.achievements.filter((a) => a.unlocked).map((a) => a.id), unlocked);
 });
 
-test("5-sinfdan boshlab sinfni ota-ona tasdig‘isiz almashtirish mumkin", async () => {
-  const { token } = await t.signup("free", { grade: 7, subject: "algebra" });
-  const to8 = await switchTo(token, 8);
-  assert.equal(to8.user.profile.grade, 8);
-  assert.equal(to8.user.profile.module, "middle");
-  assert.equal(to8.user.profile.subject, "algebra", "fan yangi sinfda ham mavjud — saqlanadi");
-  // O‘rta sinfdan boshlang‘ichga ham erkin
-  const to2 = await switchTo(token, 2, { child: to8.childId });
-  assert.equal(to2.user.profile.module, "junior");
-  assert.equal(to2.user.profile.subject, "mathematics", "yangi sinfdagi tayyor fan tanlanadi");
-  assert.equal((await t.call("POST", "/api/me/grade", { token, child: to2.childId, body: { grade: 13 } })).status, 400);
-});
-
 test("ota-ona hisobotida fan statistikasi sinf bo‘yicha alohida qatorlarda, hamma sinflar birga", async () => {
   const { token } = await t.signup("pgrade");
   const parent = await t.parentToken(token);
@@ -99,8 +86,8 @@ test("ota-ona hisobotida fan statistikasi sinf bo‘yicha alohida qatorlarda, ha
 test("o‘quvchini o‘chirish barcha sinf profillarini o‘chiradi", async () => {
   const { token } = await t.signup("del1");
   const parent = await t.parentToken(token);
-  const kid = (await t.call("POST", "/api/children", { token, parent, body: { name: "Madina", grade: 6 } })).body.child;
-  const sw = await switchTo(token, 7, { parent, child: kid.id });
+  const kid = (await t.call("POST", "/api/children", { token, parent, body: { name: "Madina", grade: 2 } })).body.child;
+  const sw = await switchTo(token, 3, { parent, child: kid.id });
   assert.equal((await t.call("GET", "/api/children", { token })).body.children.length, 2);
   const del = await t.call("DELETE", `/api/parent/children/${sw.childId}`, { token, parent, body: { confirmName: "Madina" } });
   assert.equal(del.status, 200, JSON.stringify(del.body));

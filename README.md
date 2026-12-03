@@ -1,16 +1,10 @@
 # MultiKids
 
-1–11-sinf va SAT tayyorgarlik uchun o‘quv platformasi: bosqichli testlar, natijalar, ota-ona kabineti. To‘rt modul:
+1–4-sinf o‘quvchilari uchun o‘quv platformasi: 3D qahramon do‘st, bosqichli testlar, mukofotlar, natijalar va ota-ona kabineti.
+Fanlar: matematika, ona tili, o‘qish, tabiiy fanlar, ingliz va rus tillari.
 
-| Modul | Sinflar | Muhit |
-|---|---|---|
-| Boshlang‘ich (`junior`) | 1–4 | Quvnoq, 3D qahramon do‘st, mukofotlar |
-| O‘rta (`middle`) | 5–8 | Jiddiy va ixcham, qahramonsiz, matnda emoji yo‘q |
-| Yuqori (`senior`) | 9–11 | Zamonaviy, animatsiyali, atom/DNK 3D sahnasi |
-| Maxsus (`special`) | SAT | Imtihon uslubi: SAT Math va Reading & Writing |
-
-Modul sinfdan aniqlanadi. Maxsus modul ichkarida 12-"sinf" sifatida saqlanadi. Qaysi fan qaysi sinfda bor — yagona manba `backend/src/curriculum.js`
-(frontend uni `GET /api/curriculum` orqali oladi). Savollari yetarli bo‘lmagan fan "Tez orada" deb ko‘rsatiladi.
+Sinflar va fanlar — yagona manba `backend/src/curriculum.js` (frontend uni `GET /api/curriculum` orqali oladi).
+Savollari yetarli bo‘lmagan fan "Tez orada" deb ko‘rsatiladi.
 
 | Papka | Nima |
 |---|---|
@@ -20,10 +14,12 @@ Modul sinfdan aniqlanadi. Maxsus modul ichkarida 12-"sinf" sifatida saqlanadi. Q
 
 ## Tez boshlash (lokal)
 
-1. PostgreSQL (pgAdmin) da **UTF8** kodlashli bo‘sh baza yarating.
-2. `backend/.env.example` → `backend/.env`, qiymatlarni to‘ldiring (`JWT_SECRET` majburiy, ≥ 32 belgi).
+1. `backend/.env.example` → `backend/.env`, qiymatlarni to‘ldiring (`JWT_SECRET` majburiy, ≥ 32 belgi).
+2. Baza: PostgreSQL (pgAdmin) da **UTF8** kodlashli bo‘sh baza yarating **yoki** PostgreSQL o‘rnatmasdan `npm run db:local`
+   (`.env` dagi `PG*` sozlamalari bilan `backend/.pgdata` da lokal server ko‘taradi; kompyuter qayta yoqilgach yana ishga tushiring).
 3. ```
    cd backend && npm install
+   npm run db:local        # ixtiyoriy: lokal PostgreSQL (2-band)
    npm run db:migrate      # jadvallar (migrations/*.sql)
    npm run db:seed         # savollar banki (1000+ savol, rasmli savollar)
    npm run dev             # http://localhost:4000
@@ -71,21 +67,20 @@ Yangi migratsiya qo‘shsangiz, uni ham shu tarzda bajaring. **Har bir yangi jad
 
 ## Migratsiyalar
 
-`001_init` jadvallar · `002_adaptive` adaptiv qiyinlik · `003_tests_and_security` test katalogi, imtihon, RLS · `004_gamification` do‘kon, kun savoli, haftalik topshiriqlar · `005_parent` PIN va urinishlar cheklovi · `006_modules` sinf oralig‘i 1..12 (modullar, SAT) · `007_grade_profiles` har bir sinf — alohida profil (`person_id`).
+`001_init` jadvallar · `002_adaptive` adaptiv qiyinlik · `003_tests_and_security` test katalogi, imtihon, RLS · `004_gamification` do‘kon, kun savoli, haftalik topshiriqlar · `005_parent` PIN va urinishlar cheklovi · `006_modules` sinf oralig‘i 1..12 · `007_grade_profiles` har bir sinf — alohida profil (`person_id`) ·
+`008_junior_only` faqat 1–4-sinf: 5–12-sinf savollari nofaol, eski 5+ profillarning sinfi bo‘shatiladi (o‘quvchi onboarding'da 1–4 ni qayta tanlaydi, ball va natijalar saqlanadi).
 Eski `data/db.json` dan ko‘chirish: `npm run db:import`.
 
-**Yangi modullar uchun savollar:** hisoblab yaratiladiganlari `backend/src/questions/generated-modules.js` (matematika 5–6, algebra va geometriya 7–11, SAT Math),
-qo‘lda yozilganlari `backend/src/questions/modules/<fan>.js` (daraja, savol, to‘g‘ri javob, noto‘g‘ri variantlar, izoh). Hozircha kimyo 8, biologiya 9, fizika 8,
-informatika 7, ingliz tili 7 va SAT Reading & Writing tayyor; qolganlari bosqichma-bosqich to‘ldiriladi. Savol qo‘shgach: `npm run db:seed`.
+**Savollar:** `backend/src/questions/<fan>.js` va `extra/<fan>.js` (qo‘lda yozilgan), `generated-math.js` (hisoblab yaratiladigan misollar),
+`images.js` (rasmli savollar). Savol qo‘shgach: `npm run db:seed`.
 
 **Sinf almashtirish:** har bir sinf alohida o‘yin profili (ball, daraja, yutuq, natijalar). Sinf almashtirilsa, eskisidagi hammasi o‘sha profilda qoladi,
-yangi sinf noldan boshlanadi, qaytilsa eskisi qaytadi (`POST /api/me/grade`). Ota-ona PIN-kodi faqat boshlang‘ich (1–4) sinfdan o‘tishda so‘raladi;
-5-sinfdan boshlab ota-ona tasdig‘i (ro‘yxatdan o‘tishda ham, kirishda ham) yo‘q.
+yangi sinf noldan boshlanadi, qaytilsa eskisi qaytadi (`POST /api/me/grade`). Almashtirish ota-ona PIN-kodi bilan.
 
 ## Testlar
 
 ```
-cd backend && npm test                    # 50 ta test, haqiqiy PostgreSQL (embedded) ustida
+cd backend && npm test                    # haqiqiy PostgreSQL (embedded) ustida
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 cd frontend && npm run i18n:check          # barcha matnlar ruscha lug‘atda bormi
 cd e2e && npm install && npm run build && npx playwright test   # haqiqiy Chrome’da (o‘rnatilgan Chrome ishlatiladi; E2E_BROWSER=bundled bo‘lsa Playwright Chromium)
@@ -104,5 +99,4 @@ cd e2e && npm install && npm run build && npx playwright test   # haqiqiy Chrome
 
 - Interfeys uch tilda (o‘zbek lotin/kirill, rus). Savollar bazasi faqat o‘zbek tilida: kirill rejimida o‘zbek tilidagi fanlar avtomatik o‘giriladi, rus rejimida savollar o‘zbekcha qoladi.
 - Offlayn rejimda test yechib bo‘lmaydi (javoblar serverda tekshiriladi); internet uzilsa, javob aloqa tiklangach qayta yuboriladi.
-- 3D qahramonlar faqat boshlang‘ich modulda. Panda uchun tayyor model (`frontend/public/models/pandacha.glb`) qo‘yish mumkin — qarang `frontend/public/models/README.md`.
-- 5–11-sinf va SAT uchun barcha fanlarda savollar bor. Tarix, geografiya, adabiyot, ona tili va rus tili savollari o‘z bilimimizdan yozilgan (hech qayerdan ko‘chirilmagan) — o‘quv kitoblari bilan solishtirib tekshirish kerak. Savollari yetarli bo‘lmagan yangi fan qo‘shilsa, "Tez orada" ko‘rinadi.
+- Panda uchun tayyor 3D model (`frontend/public/models/pandacha.glb`) qo‘yish mumkin — qarang `frontend/public/models/README.md`.

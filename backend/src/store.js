@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { pool, tx } from "./db.js";
 import { ApiError } from "./errors.js";
 import { MAX_CHILDREN, levelBounds, levelTitle } from "./quizEngine.js";
-import { moduleOfGrade, subjectsForGrade, READY_MIN_QUESTIONS } from "./curriculum.js";
+import { subjectsForGrade, READY_MIN_QUESTIONS } from "./curriculum.js";
 
 // Bola qatori + kiyilgan buyumlar ro‘yxati.
 const CHILD_SELECT = `SELECT c.*, coalesce((SELECT array_agg(ci.item_id ORDER BY ci.item_id) FROM child_items ci WHERE ci.child_id = c.id AND ci.equipped), '{}') AS equipped_items FROM children c`;
@@ -46,15 +46,17 @@ export async function listChildren(userId) {
 
 /**
  * O‘quvchilar ro‘yxati: bitta o‘quvchining sinf profillari (person_id bir xil) bitta element bo‘ladi,
- * vakil — oxirgi faol (updated_at) profil. Tartib: o‘quvchi qachon yaratilgani bo‘yicha.
+ * vakil — sinfi tanlangan profillar ichida oxirgi faol (updated_at) profil. Tartib: o‘quvchi qachon yaratilgani bo‘yicha.
+ * (Sinfi bo‘sh profil — yangi o‘quvchi yoki 008 migratsiyasida sinfi bo‘shatilgan eski 5+ profil.)
  */
 export async function listPeople(userId) {
   const rows = await listChildren(userId);
   const groups = new Map();
+  const better = (a, b) => (a.grade != null) !== (b.grade != null) ? a.grade != null : a.updated_at > b.updated_at;
   for (const r of rows) {
     const g = groups.get(r.person_id);
     if (!g) groups.set(r.person_id, { first: r.created_at, rep: r });
-    else if (r.updated_at > g.rep.updated_at) g.rep = r;
+    else if (better(r, g.rep)) g.rep = r;
   }
   return [...groups.values()].sort((a, b) => a.first - b.first).map((g) => g.rep);
 }
@@ -135,7 +137,7 @@ export function publicUser(user, child) {
     id: user.id,
     name: child.name,
     email: user.email,
-    profile: { mascot: child.mascot, grade: child.grade, subject: child.subject, module: child.grade ? moduleOfGrade(child.grade) : null },
+    profile: { mascot: child.mascot, grade: child.grade, subject: child.subject },
     createdAt: user.created_at.toISOString(),
     child: {
       id: child.id,

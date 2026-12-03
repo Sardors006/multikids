@@ -3,7 +3,8 @@
 import { useT } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppHeader, Alert, Button, Card, Field, PageLoader } from "@/components/ui";
+import { Flame, Info, Lock, Medal, Settings, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { AppHeader, Alert, Button, Card, Field, Ico, PageLoader } from "@/components/ui";
 import { GRADES, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { api, ApiError, childStore, parentStore } from "@/lib/api";
 import { dateLocale, useI18n } from "@/lib/i18n";
@@ -49,7 +50,9 @@ function PinGate({ hasPin, onUnlocked }: { hasPin: boolean; onUnlocked: () => vo
 
   return (
     <Card className="mx-auto max-w-md">
-      <h1 className="text-2xl font-black text-blue-950">{t("🔐 Ota-onalar uchun bo‘lim")}</h1>
+      <h1 className="text-2xl font-black text-blue-950">
+        <Ico icon={ShieldCheck} className="text-blue-600" /> {t("Ota-onalar uchun bo‘lim")}
+      </h1>
       <p className="mt-1 text-slate-600">
         {creating ? t("Bolalar bu bo‘limga kira olmasligi uchun PIN-kod o‘rnating (4–6 raqam).") : t("Davom etish uchun PIN-kodni kiriting.")}
       </p>
@@ -122,7 +125,9 @@ function Manage({ kids, onChanged, onLocked }: { kids: Kid[]; onChanged: () => v
 
   return (
     <Card className="space-y-6">
-      <h2 className="text-xl font-black text-blue-950">{t("⚙️ Boshqaruv")}</h2>
+      <h2 className="text-xl font-black text-blue-950">
+        <Ico icon={Settings} className="text-blue-600" /> {t("Boshqaruv")}
+      </h2>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
       <form
@@ -285,9 +290,11 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-black text-blue-950">{t("👨‍👩‍👧 Ota-onalar kabineti")}</h1>
+        <h1 className="text-3xl font-black text-blue-950">
+          <Ico icon={Users} className="text-blue-600" /> {t("Ota-onalar kabineti")}
+        </h1>
         <Button variant="ghost" onClick={onLocked}>
-          {t("🔒 Bo‘limni yopish")}
+          <Ico icon={Lock} /> {t("Bo‘limni yopish")}
         </Button>
       </div>
       {error && <Alert>{error}</Alert>}
@@ -320,11 +327,18 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
             <Stat label={t("O‘rtacha aniqlik")} value={data.totals.accuracy === null ? "–" : `${data.totals.accuracy}%`} />
             <Stat label={t("Mashg‘ulot vaqti")} value={`${data.totals.minutes} daq`} hint="taxminiy" />
             <Stat label={t("Faol kunlar (30 kun)")} value={data.totals.activeDaysLast30} />
-            <Stat label={t("Daraja · seriya")} value={`${data.child.level} · 🔥${data.child.streak}`} hint={t("eng uzun: {n} kun", { n: data.child.bestStreak })} />
+            <Stat label={t("Daraja · seriya")} value={
+                <>
+                  {data.child.level} · <Ico icon={Flame} className="text-orange-500" />
+                  {data.child.streak}
+                </>
+              } hint={t("eng uzun: {n} kun", { n: data.child.bestStreak })} />
           </section>
 
           <Card>
-            <h2 className="mb-2 text-xl font-black text-blue-950">{t("📈 Aniqlik dinamikasi")}</h2>
+            <h2 className="mb-2 text-xl font-black text-blue-950">
+              <Ico icon={TrendingUp} className="text-blue-600" /> {t("Aniqlik dinamikasi")}
+            </h2>
             <TrendChart values={data.trend} />
           </Card>
 
@@ -348,7 +362,7 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
                     {data.bySubject.map((s) => (
                       <tr key={`${s.subject}-${s.grade}`} className="border-t border-blue-50">
                         <td className="py-2 pr-3 font-bold">
-                          {SUBJECT_BY_ID[s.subject].emoji} {t(SUBJECT_BY_ID[s.subject].title)} · {gradeLabel(t, s.grade)}
+                          <Ico icon={SUBJECT_BY_ID[s.subject].icon} /> {t(SUBJECT_BY_ID[s.subject].title)} · {gradeLabel(t, s.grade)}
                         </td>
                         <td className="py-2 pr-3">{s.attempts}</td>
                         <td className="py-2 pr-3 font-black">{s.avgAccuracy}%</td>
@@ -371,7 +385,7 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
                 {data.missedQuestions.map((q) => (
                   <li key={q.id} className="list-none rounded-2xl bg-amber-50 p-3 text-sm">
                     <span className="font-bold text-amber-900">
-                      {SUBJECT_BY_ID[q.subject].emoji} {q.prompt.replace(/\n/g, " ")}
+                      <Ico icon={SUBJECT_BY_ID[q.subject].icon} /> {q.prompt.replace(/\n/g, " ")}
                     </span>
                     <span className="ml-2 text-xs text-slate-500">
                       {t("{wrong} marta xato / {attempts} urinish", { wrong: q.wrong, attempts: q.attempts })}
@@ -422,7 +436,9 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
           </Card>
 
           <Card>
-            <h2 className="mb-2 text-xl font-black text-blue-950">{t("🏅 Yutuqlar")}</h2>
+            <h2 className="mb-2 text-xl font-black text-blue-950">
+              <Ico icon={Medal} className="text-amber-500" /> {t("Yutuqlar")}
+            </h2>
             {data.achievements.length === 0 ? (
               <p className="text-slate-500">{t("Hali yutuq yo‘q.")}</p>
             ) : (
@@ -439,7 +455,7 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
           <ul className="space-y-1 p-0 text-xs text-slate-500">
             {data.notes.map((n) => (
               <li key={n} className="list-none">
-                ℹ️ {t(n)}
+                <Ico icon={Info} className="text-blue-600" /> {t(n)}
               </li>
             ))}
           </ul>

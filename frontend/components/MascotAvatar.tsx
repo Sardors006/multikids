@@ -18,7 +18,7 @@ function PandaAvatar({ size }: { size: number }) {
           <stop offset="1" stopColor="#1c1c23" />
         </radialGradient>
       </defs>
-      <ellipse cx="50" cy="95" rx="28" ry="4" fill="#1e3a8a" opacity="0.14" />
+      <ellipse cx="50" cy="95" rx="28" ry="4" fill="#14532d" opacity="0.14" />
       <ellipse cx="38" cy="90" rx="9.5" ry="6.5" fill={`url(#${black})`} />
       <ellipse cx="62" cy="90" rx="9.5" ry="6.5" fill={`url(#${black})`} />
       <ellipse cx="50" cy="73" rx="23" ry="20" fill={`url(#${white})`} />
@@ -58,7 +58,7 @@ export function MascotAvatar({ character: c, size = 96 }: { character: Character
   const ear = c.ears === "floppy" ? c.accent : c.head;
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <ellipse cx="50" cy="94" rx="26" ry="4" fill="#1e3a8a" opacity="0.12" />
+      <ellipse cx="50" cy="94" rx="26" ry="4" fill="#14532d" opacity="0.12" />
       {c.ears === "round" && [28, 72].map((x) => <circle key={x} cx={x} cy="24" r="10" fill={ear} />)}
       {c.ears === "pointy" && [0, 1].map((i) => <path key={i} d={i ? "M62 26 L78 6 L80 34 Z" : "M38 26 L22 6 L20 34 Z"} fill={c.head} />)}
       {c.ears === "bunny" && [36, 64].map((x) => <ellipse key={x} cx={x} cy="14" rx="7" ry="16" fill={c.head} />)}

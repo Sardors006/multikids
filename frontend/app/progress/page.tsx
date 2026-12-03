@@ -3,7 +3,8 @@
 import { dateLocale, useI18n, useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AppHeader, Alert, Card, PageLoader, btnClass } from "@/components/ui";
+import { CircleCheckBig, Lock, Medal, NotebookPen, Star } from "lucide-react";
+import { AppHeader, Alert, Card, Ico, PageLoader, btnClass } from "@/components/ui";
 import { REWARDS, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { api, type Progress } from "@/lib/api";
@@ -21,7 +22,6 @@ export default function ProgressPage() {
   }, [user]);
 
   if (!user) return <PageLoader />;
-  const kids = user.profile.module === "junior";
   return (
     <>
       <AppHeader />
@@ -32,14 +32,16 @@ export default function ProgressPage() {
         {data && (
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {[
-                ["⭐", t("Jami ball"), data.totalPoints],
-                ["📝", t("Testlar"), data.quizzes],
-                ["✅", t("To‘g‘ri javoblar"), data.totalCorrect],
-                ["🏅", t("Yutuqlar"), `${data.achievements.filter((a) => a.unlocked).length}/${data.achievements.length}`],
-              ].map(([i, l, v]) => (
-                <Card key={l as string} className="!p-4 text-center">
-                  {kids && <div className="text-2xl">{i}</div>}
+              {(
+                [
+                  [Star, "text-amber-500", t("Jami ball"), data.totalPoints],
+                  [NotebookPen, "text-violet-600", t("Testlar"), data.quizzes],
+                  [CircleCheckBig, "text-emerald-600", t("To‘g‘ri javoblar"), data.totalCorrect],
+                  [Medal, "text-amber-500", t("Yutuqlar"), `${data.achievements.filter((a) => a.unlocked).length}/${data.achievements.length}`],
+                ] as const
+              ).map(([I, ink, l, v]) => (
+                <Card key={l} className="p-4! text-center">
+                  <I aria-hidden strokeWidth={2.25} className={`mx-auto size-7 ${ink}`} />
                   <div className="text-2xl font-black text-blue-700">{v}</div>
                   <div className="text-xs font-bold text-slate-500">{l}</div>
                 </Card>
@@ -56,7 +58,7 @@ export default function ProgressPage() {
                   return (
                     <div key={s.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[220px_1fr_auto]">
                       <span className="flex items-center gap-2 font-bold text-slate-700">
-                        <SubjectBadge subject={s.id} kids={kids} />
+                        <SubjectBadge subject={s.id} />
                         {t(s.title)}
                       </span>
                       <div className="order-3 col-span-2 h-3 overflow-hidden rounded-full bg-blue-100 sm:order-none sm:col-span-1">
@@ -103,26 +105,21 @@ export default function ProgressPage() {
                   {data.achievements.map((a) => (
                     <div key={a.id} className={`rounded-2xl p-3 ring-1 ${a.unlocked ? "bg-blue-50 ring-blue-200" : "bg-slate-50 opacity-60 ring-slate-100"}`}>
                       <div className="font-extrabold text-blue-900">
-                        {kids ? (a.unlocked ? "🏅 " : "🔒 ") : ""}
-                        {t(a.title)}
+                        <Ico icon={a.unlocked ? Medal : Lock} className={a.unlocked ? "text-amber-500" : "text-slate-400"} /> {t(a.title)}
                       </div>
                       <div className="text-xs text-slate-500">{t(a.description)}</div>
                     </div>
                   ))}
                 </div>
-                {kids && (
-                  <>
-                    <h3 className="mb-2 mt-4 font-black text-blue-950">{t("Yutilgan buyumlar")}</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {data.rewards.length === 0 && <span className="text-sm text-slate-500">{t("Hali buyum yutilmagan")}</span>}
-                      {data.rewards.map((r) => (
-                        <span key={r} className="rounded-full bg-white px-3 py-1 text-sm font-bold ring-1 ring-blue-100">
-                          {REWARDS[r].emoji} {REWARDS[r].title}
-                        </span>
-                      ))}
-                    </div>
-                  </>
-                )}
+                <h3 className="mb-2 mt-4 font-black text-blue-950">{t("Yutilgan buyumlar")}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {data.rewards.length === 0 && <span className="text-sm text-slate-500">{t("Hali buyum yutilmagan")}</span>}
+                  {data.rewards.map((r) => (
+                    <span key={r} className="rounded-full bg-white px-3 py-1 text-sm font-bold ring-1 ring-blue-100">
+                      <Ico icon={REWARDS[r].icon} className="text-blue-600" /> {t(REWARDS[r].title)}
+                    </span>
+                  ))}
+                </div>
               </Card>
             </div>
           </>

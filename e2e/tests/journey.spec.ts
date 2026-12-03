@@ -1,14 +1,21 @@
 import { test, expect } from "@playwright/test";
 import { API, loginViaApi, playQuiz, answerCurrent, uniqueEmail } from "./helpers";
 
+test("bosh sahifa yo‘q: mehmon ro‘yxatdan o‘tishga, kirgan foydalanuvchi o‘z sahifasiga yo‘naltiriladi", async ({ page, request }) => {
+  await page.goto("/");
+  await page.waitForURL("**/register");
+  await expect(page.getByRole("button", { name: "Ro‘yxatdan o‘tish" })).toBeVisible();
+
+  await loginViaApi(page, request);
+  await page.goto("/");
+  await page.waitForURL("**/dashboard");
+});
+
 test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → natija → saqlanish → do‘kon → ota-ona", async ({ page }) => {
   const email = uniqueEmail();
-  // Bosh sahifa: to‘rtta modul; boshlang‘ichni tanlaymiz
+  // Bosh sahifa yo‘q: mehmon darhol ro‘yxatdan o‘tishga yo‘naltiriladi; modul onboarding'da tanlanadi
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(4);
-  await page.getByRole("listitem").filter({ hasText: "Boshlang‘ich" }).getByRole("link", { name: /Shu modulni tanlash/ }).click();
-  await page.waitForURL("**/register?module=junior");
-  await expect(page.getByText(/Tanlangan modul:/)).toContainText("Boshlang‘ich");
+  await page.waitForURL("**/register");
   await page.getByLabel("Ismingiz").fill("Aziz");
   await page.getByLabel("Email manzil").fill(email);
   await page.getByLabel("Parol", { exact: true }).fill("secret123");
@@ -34,19 +41,19 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   // Testlar ro‘yxati: 5 bosqich, faqat birinchisi ochiq
   await page.getByRole("link", { name: /Testlarni ko‘rish/ }).click();
   await expect(page.getByRole("heading", { name: "5 bosqichli testlar" })).toBeVisible();
-  await expect(page.getByText("🔒 Oldingi bosqichni kamida 60% bilan yakunlang").first()).toBeVisible();
+  await expect(page.getByText("Oldingi bosqichni kamida 60% bilan yakunlang").first()).toBeVisible();
   await page.getByRole("link", { name: /Boshlash/ }).first().click();
 
   await expect(page.getByText(/Savol 1 \/ 10/)).toBeVisible();
   await playQuiz(page);
   await expect(page.getByText("Aniqlik")).toBeVisible();
   await expect(page.getByText("1-bosqich · Boshlang‘ich").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Keyingi bosqich ▶" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Keyingi bosqich" })).toBeVisible();
 
   // Saytni qayta yuklagach progress saqlanadi
   await page.goto("/dashboard");
   await page.reload();
-  await expect(page.getByText(/⭐ 70 ball/)).toBeVisible(); // 10 × 5 + "Birinchi qadam" (20)
+  await expect(page.getByText("70 ball", { exact: true })).toBeVisible(); // 10 × 5 + "Birinchi qadam" (20)
 
   // Ota-ona bo‘limi: PIN, statistika
   await page.goto("/parent");
@@ -104,7 +111,7 @@ test("qorong‘i mavzu va katta shrift saqlanadi", async ({ page, request }) => 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-size", "xlarge");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(11, 20, 38)");
+  expect(bg).toBe("rgb(12, 26, 19)");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const fontSize = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
@@ -204,8 +211,9 @@ test("boshlang‘ich sinfdan o‘tish: ogohlantirish va ota-ona PIN-kodi", async
   await expect(page.getByText("4-sinf").first()).toBeVisible();
 });
 
-test("5-sinfdan boshlab sinf erkin almashadi; yutuqlar o‘z sinfida qoladi, yangi sinf noldan, qaytsa eskisi qaytadi", async ({ page, request }) => {
-  await loginViaApi(page, request, { grade: 7, subject: "algebra" });
+test("har bir sinf alohida profil: yutuqlar o‘z sinfida qoladi, yangi sinf noldan, qaytsa eskisi qaytadi", async ({ page, request }) => {
+  const { token } = await loginViaApi(page, request); // 3-sinf
+  await request.post(`${API}/api/parent/pin`, { data: { pin: "4321", password: "secret123" }, headers: { Authorization: `Bearer ${token}` } });
   await page.goto("/quiz?test=level-1");
   await expect(page.getByText(/Savol 1 \/ 10/)).toBeVisible();
   await playQuiz(page);
@@ -216,30 +224,51 @@ test("5-sinfdan boshlab sinf erkin almashadi; yutuqlar o‘z sinfida qoladi, yan
     await expect(page.locator("main:visible")).toContainText("Jami ball");
     const card = page.locator("main:visible").getByText("Jami ball").locator("..");
     await expect(card).not.toContainText("–"); // natijalar yuklangunicha procherk ko‘rinadi
-    return (await card.innerText()).split("\n")[0];
+    return (await card.innerText()).match(/\d+/)?.[0];
   };
-  const at7 = await points();
-  expect(Number(at7)).toBeGreaterThan(0);
+  const switchTo = async (grade: number) => {
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "Sinfni o‘zgartirish" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(GRADE_WARNING)).toBeVisible();
+    if (await dialog.getByLabel("PIN-kod").count()) {
+      await dialog.getByLabel("PIN-kod").fill("4321");
+      await dialog.getByRole("button", { name: /Ota-ona sifatida ochish/ }).click();
+    }
+    await dialog.getByRole("radio", { name: new RegExp(`${grade}-sinf`) }).click();
+    await dialog.getByRole("button", { name: "Sinfga o‘tish" }).click();
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByText(`${grade}-sinf`).first()).toBeVisible();
+  };
 
-  // 8-sinfga o‘tish: ota-ona PIN-kodi so‘ralmaydi, ogohlantirish ko‘rsatiladi
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Sinfni o‘zgartirish" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(GRADE_WARNING)).toBeVisible();
-  await expect(dialog.getByLabel("PIN-kod")).toHaveCount(0);
-  await dialog.getByRole("radio", { name: /8-sinf/ }).click();
-  await dialog.getByRole("button", { name: "Sinfga o‘tish" }).click();
-  await page.waitForURL("**/dashboard");
-  await expect(page.getByText("8-sinf").first()).toBeVisible();
+  const at3 = await points();
+  expect(Number(at3)).toBeGreaterThan(0);
+  await switchTo(4);
   expect(await points()).toBe("0"); // yangi sinf noldan
+  await switchTo(3);
+  expect(await points()).toBe(at3); // yutuqlar o‘z joyida
+});
 
-  // 7-sinfga qaytish: yutuqlar o‘z joyida
+test("faqat 1–4-sinflar: onboarding'da modul tanlovi yo‘q, sinf almashtirishda ham faqat 1–4", async ({ page, request }) => {
+  await page.goto("/register");
+  await page.getByLabel("Ismingiz").fill("Dilnoza");
+  await page.getByLabel("Email manzil").fill(uniqueEmail());
+  await page.getByLabel("Parol", { exact: true }).fill("secret123");
+  await page.getByLabel("Parolni tasdiqlang").fill("secret123");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
+  await page.waitForURL("**/onboarding");
+  await expect(page.getByText("O‘zingizga mos modulni tanlang")).toHaveCount(0);
+  await page.getByRole("radio", { name: /Pandacha/ }).click();
+  await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
+  await page.getByRole("button", { name: /Davom etish/ }).click();
+  await expect(page.locator("main").getByRole("radio")).toHaveCount(4);
+  await expect(page.getByRole("radio", { name: /5-sinf/ })).toHaveCount(0);
+
+  await loginViaApi(page, request);
   await page.goto("/profile");
   await page.getByRole("button", { name: "Sinfni o‘zgartirish" }).click();
-  await page.getByRole("dialog").getByRole("radio", { name: /7-sinf/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Sinfga o‘tish" }).click();
-  await page.waitForURL("**/dashboard");
-  expect(await points()).toBe(at7);
+  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(4);
 });
 
 test("til almashtirish: ruscha va o‘zbekcha kirill, tanlov saqlanadi, aralash til yo‘q", async ({ page, request }) => {
