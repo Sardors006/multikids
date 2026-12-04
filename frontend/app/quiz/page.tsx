@@ -1,6 +1,8 @@
 "use client";
 
-import { useContentT, useT } from "@/lib/i18n";
+import { useContentT, useI18n, useT } from "@/lib/i18n";
+import { speak } from "@/lib/voice";
+import type { VoiceKind } from "@/lib/voice-lines";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -116,6 +118,23 @@ export default function QuizPage() {
   }, []);
   useEffect(() => () => clearTimeout(moodTimer.current), []);
 
+  // Qahramon gapiradi: qisqa signaldan keyin ovoz va ustida gap pufagi.
+  const { locale } = useI18n();
+  const [speech, setSpeech] = useState<{ text: string; sad: boolean; id: number } | null>(null);
+  const speechTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const say = useCallback(
+    (kind: VoiceKind, delay = 350) => {
+      clearTimeout(speechTimer.current);
+      speechTimer.current = setTimeout(() => {
+        const text = speak(kind, locale, userRef.current?.child?.soundEnabled ?? true);
+        setSpeech({ text, sad: kind === "wrong" || kind === "finishTry", id: Date.now() });
+        speechTimer.current = setTimeout(() => setSpeech(null), 3600);
+      }, delay);
+    },
+    [locale],
+  );
+  useEffect(() => () => clearTimeout(speechTimer.current), []);
+
   // Aralash test va imtihon: tugamaguncha chiqib bo‘lmaydi (menyu yo‘q, "orqaga" va yopish so‘raladi).
   // Hech narsa yo‘qolmaydi: sahifani yangilasangiz, test shu savoldan davom etadi; imtihon soati serverda ketaveradi.
   const locked = !!session && !!q && !result && (session.testId === "mixed" || session.testId === "exam");
@@ -153,12 +172,13 @@ export default function QuizPage() {
       clearTimeout(moodTimer.current);
       setMood(r.result.accuracy >= 60 ? "celebrating" : r.result.equipped.length ? "wearing_rewards" : "idle");
       setReaction((p) => ({ kind: "celebrate", nonce: p.nonce + 1 }));
+      say(r.result.accuracy >= 60 ? "finishGood" : "finishTry", 700);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("Natijani saqlab bo‘lmadi"));
     } finally {
       setSubmitting(false);
     }
-  }, [refresh, t]);
+  }, [refresh, t, say]);
 
   const start = useCallback(async (mode: QuizMode = "quiz", testId?: TestId) => {
     if (!user) return;
@@ -238,8 +258,9 @@ export default function QuizPage() {
       if (r.total) setTotal(r.total);
       const ev = r.event;
       setReaction((p) => ({ kind: ev.type, item: "item" in ev ? ev.item : null, nonce: p.nonce + 1 }));
-      if (r.correct) setMoodFor(ev.type === "celebrate" || r.state.streak >= 5 ? "celebrating" : "happy", 1900);
-      else setMoodFor("sad", 2000);
+      if (r.correct) setMoodFor(ev.type === "celebrate" || r.state.streak >= 5 ? "celebrating" : "happy", 2600);
+      else setMoodFor("sad", 2800);
+      say(r.correct ? "correct" : "wrong");
     } catch (e) {
       if (e instanceof ApiError && e.status === 0) {
         // Tarmoq yo‘q: javob serverga yetmadi, "to‘g‘ri" deb ko‘rsatmaymiz. Aloqa tiklangach o‘zi qayta yuboriladi (server takroriy javobni ikki marta hisoblamaydi).
@@ -275,7 +296,26 @@ export default function QuizPage() {
   const nextLevel: TestId | null = result && levelNo > 0 && levelNo < 5 && result.accuracy >= 60 ? (`level-${levelNo + 1}` as TestId) : null;
   const mascotPanel = (
     <div className="rounded-4xl bg-linear-to-b from-blue-100 via-white to-white p-2 ring-1 ring-blue-100">
-      <MascotView id={user.profile.mascot!} mood={mood} equipped={result ? result.equipped : state.equipped} reaction={reaction} className="h-56 sm:h-72 lg:h-[440px]" />
+      <div className="relative">
+        <MascotView id={user.profile.mascot!} mood={mood} equipped={result ? result.equipped : state.equipped} reaction={reaction} className="h-56 sm:h-72 lg:h-[440px]" />
+        <AnimatePresence>
+          {speech && (
+            <motion.div
+              key={speech.id}
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: 10, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 380, damping: 24 }}
+              className={`pointer-events-none absolute left-1/2 top-2 z-10 w-[min(92%,20rem)] -translate-x-1/2 rounded-3xl px-4 py-2.5 text-center text-base font-extrabold shadow-lg ring-2 ${speech.sad ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-emerald-50 text-emerald-900 ring-emerald-200"}`}
+            >
+              {speech.text}
+              <span aria-hidden className={`absolute -bottom-2 left-1/2 size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 ${speech.sad ? "border-amber-200 bg-amber-50" : "border-emerald-200 bg-emerald-50"}`} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       <div className="flex min-h-10 flex-wrap justify-center gap-1.5 p-2" aria-label={t("Kiyilgan mukofotlar")}>
         {(result ? result.equipped : state.equipped).map((r) => (
           <motion.span key={r} initial={{ scale: 0 }} animate={{ scale: 1 }} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-blue-100">

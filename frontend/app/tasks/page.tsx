@@ -1,6 +1,7 @@
 "use client";
 
-import { useContentT, useT } from "@/lib/i18n";
+import { useContentT, useI18n, useT } from "@/lib/i18n";
+import { speak } from "@/lib/voice";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, Target, Zap } from "lucide-react";
@@ -21,6 +22,7 @@ export default function TasksPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
   const sound = user?.child?.soundEnabled ?? true;
+  const { locale } = useI18n();
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +48,7 @@ export default function TasksPage() {
         playSound("win", sound);
         confetti(1);
       } else playSound("wrong", sound);
+      setTimeout(() => speak(r.result?.correct ? "correct" : "wrong", locale, sound), 450);
       if (r.newAchievements?.length) setMessage({ tone: "info", text: `${t("Yangi yutuq:")} ${r.newAchievements.map((a) => t(a.title)).join(", ")}` });
       await Promise.all([refresh(), load()]);
     } catch (e) {

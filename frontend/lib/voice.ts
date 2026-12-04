@@ -1,0 +1,27 @@
+"use client";
+
+import { toCyrillic } from "./translit";
+import { VOICE_LINES, type VoiceKind, type VoiceLang } from "./voice-lines";
+
+let current: HTMLAudioElement | null = null;
+const last: Partial<Record<VoiceKind, number>> = {};
+
+/**
+ * Qahramon gapiradi: tasodifiy ibora (ketma-ket bir xil emas) va uning matni (gap pufagi uchun) qaytariladi.
+ * Ovoz o‘chiq bo‘lsa ham matn qaytadi. Audio fayl topilmasa yoki brauzer ijro etmasa — jim qoladi.
+ */
+export function speak(kind: VoiceKind, locale: string, enabled: boolean): string {
+  const lang: VoiceLang = locale === "ru" ? "ru" : "uz";
+  const lines = VOICE_LINES[lang][kind];
+  let i = Math.floor(Math.random() * lines.length);
+  if (lines.length > 1 && i === last[kind]) i = (i + 1) % lines.length;
+  last[kind] = i;
+  if (enabled && typeof window !== "undefined") {
+    try {
+      current?.pause();
+      current = new Audio(`/voice/${lang}/${kind}-${i}.wav`);
+      void current.play().catch(() => {});
+    } catch {}
+  }
+  return locale === "uz-cyrl" ? toCyrillic(lines[i]) : lines[i];
+}
