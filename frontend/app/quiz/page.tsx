@@ -1,20 +1,20 @@
 "use client";
 
 import { useContentT, useI18n, useT } from "@/lib/i18n";
-import { playAfterCurrent, speak, stopVoice } from "@/lib/voice";
+import { speak, stopVoice } from "@/lib/voice";
 import type { VoiceKind } from "@/lib/voice-lines";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUp, CircleCheckBig, Dumbbell, Flame, Gift, Lightbulb, Lock, Medal, Play, Sparkles, Star, Timer, Trophy } from "lucide-react";
+import { Check, ChevronsUp, CircleCheckBig, Dumbbell, Flame, Gift, Lightbulb, Lock, Medal, Play, Search, Sparkles, Star, Timer, Trophy, X, type LucideIcon } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Ico, PageLoader, btnClass } from "@/components/ui";
 import { MascotView } from "@/components/MascotView";
 import type { Mood, Reaction } from "@/components/three/Mascot";
-import { REWARDS, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
+import { REWARDS, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { confetti, playSound } from "@/lib/effects";
 import { useOnline } from "@/lib/online";
-import { api, apiAudio, ApiError, type NewAchievement, type AnswerResult, type QuizMode, type QuizQuestion, type QuizResult, type QuizSession, type QuizState, type TestId } from "@/lib/api";
+import { api, ApiError, type NewAchievement, type AnswerResult, type QuizMode, type QuizQuestion, type QuizResult, type QuizSession, type QuizState, type TestId } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
 
 const EMPTY: QuizState = { answered: 0, correct: 0, incorrect: 0, score: 0, streak: 0, equipped: [], earned: [] };
@@ -84,6 +84,59 @@ function HintBox({ sessionId, index, ct }: { sessionId: string; index: number; c
   );
 }
 
+// Izoh qisqa bo‘lsa (faqat "To‘g‘ri javob: …"), fanga mos yechish usuli ko‘rsatiladi.
+const SUBJECT_TIPS: Record<Subject, string> = {
+  mathematics: "Misolni bosqichma-bosqich qayta yeching: avval nima so‘ralayotganini aniqlang, keyin hisoblang va javobni teskari amal bilan tekshiring.",
+  "native-language": "So‘zni bo‘g‘inlarga bo‘lib, ovoz chiqarib o‘qing va qoidani eslang. Shubha bo‘lsa, so‘zni boshqa gapda ishlatib ko‘ring.",
+  reading: "Savolni yana bir bor diqqat bilan o‘qing, kalit so‘zni toping va javobni matndan qidiring.",
+  "natural-science": "Savoldagi narsani tasavvur qiling va tabiatda qanday bo‘lishini eslang. Har bir variantni bittadan tekshirib chiqing.",
+  english: "So‘zni ovoz chiqarib ayting va ma’nosini eslang. Har bir variantni savolga qo‘yib, mosini tanlang.",
+  russian: "So‘zni ovoz chiqarib ayting va ma’nosini eslang. Har bir variantni savolga qo‘yib, mosini tanlang.",
+};
+
+/** Sondan iborat javob (masalan "16", "7 sm"): son va qolgan qismi (birlik). */
+function numeric(s: string): { n: number; unit: string } | null {
+  const m = s.replace(/−/g, "-").match(/^\s*(-?\d+(?:[.,]\d+)?)\s*(.*)$/);
+  return m ? { n: Number(m[1].replace(",", ".")), unit: m[2].trim() } : null;
+}
+
+/** Xato javob tahlili: nima tanlandi, to‘g‘risi qaysi, qayerda adashildi va qanday yechiladi. */
+function WrongAnalysis({ chosen, correct, explanation, subject }: { chosen: string; correct: string; explanation: string; subject: Subject }) {
+  const t = useT();
+  const a = numeric(chosen);
+  const b = numeric(correct);
+  const diff = a && b && a.unit === b.unit ? Math.round((a.n - b.n) * 1000) / 1000 : null;
+  const where =
+    diff !== null && diff !== 0
+      ? diff > 0
+        ? t("Sening javobing to‘g‘ri javobdan {n} ga ko‘p. Hisoblashda qayerda ortiqcha qo‘shilganini toping.", { n: diff })
+        : t("Sening javobing to‘g‘ri javobdan {n} ga kam. Hisoblashda qayerda nimadir tushib qolganini toping.", { n: -diff })
+      : t("Sen «{a}» ni tanlading, lekin savolga «{b}» mos keladi. Savolni qayta o‘qib, ikkalasini solishtiring.", { a: chosen, b: correct });
+  const short = /^to‘g‘ri javob\s*:/i.test(explanation.trim()) || explanation.trim().length < 3;
+  const rows: { icon: LucideIcon; tone: string; title: string; body: React.ReactNode }[] = [
+    { icon: X, tone: "bg-red-100 text-red-700", title: t("Sening javobing"), body: <span className="font-black text-red-700 line-through decoration-2">{chosen}</span> },
+    { icon: Check, tone: "bg-emerald-100 text-emerald-700", title: t("To‘g‘ri javob"), body: <span className="font-black text-emerald-700">{correct}</span> },
+    { icon: Search, tone: "bg-amber-100 text-amber-800", title: t("Qayerda adashding?"), body: where },
+    { icon: Lightbulb, tone: "bg-blue-100 text-blue-700", title: t("Qanday yechiladi?"), body: short ? t(SUBJECT_TIPS[subject]) : explanation },
+  ];
+  return (
+    <div className="mt-3 space-y-2.5">
+      {rows.map((r) => (
+        <div key={r.title} className="flex gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-amber-100">
+          <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${r.tone}`}>
+            <r.icon aria-hidden strokeWidth={2.5} className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{r.title}</p>
+            <div className="mt-0.5 whitespace-pre-line text-slate-800">{r.body}</div>
+          </div>
+        </div>
+      ))}
+      {!short && <p className="px-1 text-sm font-semibold text-slate-600">{t(SUBJECT_TIPS[subject])}</p>}
+    </div>
+  );
+}
+
 export default function QuizPage() {
   const t = useT();
   const user = useRequireUser();
@@ -135,27 +188,6 @@ export default function QuizPage() {
     [locale],
   );
 
-  /** Xato javobdan keyin: qahramon to‘g‘ri javobni va nega shunday ekanini tushuntiradi (ovoz serverdan, gap pufagi bilan). */
-  const explainAfterWrong = useCallback(
-    (sessionId: string, idx: number, teach: string) => {
-      const u = userRef.current;
-      const voiced = !!u?.features?.voiceExplain && (u.child?.soundEnabled ?? true);
-      const blob = voiced ? apiAudio(`/api/quiz/${sessionId}/explain`, { index: idx }) : Promise.resolve(null);
-      const showTeach = () => {
-        clearTimeout(speechTimer.current);
-        setSpeech({ text: teach, sad: false, id: Date.now() });
-        speechTimer.current = setTimeout(() => setSpeech(null), 9000);
-      };
-      // Matn ovozni kutmaydi: qisqa iboradan keyin darhol chiqadi; ovoz (birinchi marta yaratilsa sekin bo‘lishi mumkin) tayyor bo‘lgach qo‘shiladi.
-      say("wrong", 350, () => {
-        const timer = setTimeout(showTeach, 2600);
-        void blob.then((b) => {
-          if (b) playAfterCurrent(URL.createObjectURL(b), () => (clearTimeout(timer), showTeach()));
-        });
-      });
-    },
-    [say],
-  );
   useEffect(() => () => clearTimeout(speechTimer.current), []);
 
   // Aralash test va imtihon: tugamaguncha chiqib bo‘lmaydi (menyu yo‘q, "orqaga" va yopish so‘raladi).
@@ -283,13 +315,7 @@ export default function QuizPage() {
       setReaction((p) => ({ kind: ev.type, item: "item" in ev ? ev.item : null, nonce: p.nonce + 1 }));
       if (r.correct) setMoodFor(ev.type === "celebrate" || r.state.streak >= 5 ? "celebrating" : "happy", 2600);
       else setMoodFor("sad", 2800);
-      if (r.correct) say("correct");
-      else {
-        const right = q ? ct(q.options[r.correctIndex]) : "";
-        const why = ct(r.explanation).trim();
-        const teach = /^to‘g‘ri javob/i.test(r.explanation.trim()) ? why : [t("To‘g‘ri javob: {a}.", { a: right }), why].filter(Boolean).join(" ");
-        explainAfterWrong(session.sessionId, index, teach);
-      }
+      say(r.correct ? "correct" : "wrong");
     } catch (e) {
       if (e instanceof ApiError && e.status === 0) {
         // Tarmoq yo‘q: javob serverga yetmadi, "to‘g‘ri" deb ko‘rsatmaymiz. Aloqa tiklangach o‘zi qayta yuboriladi (server takroriy javobni ikki marta hisoblamaydi).
@@ -468,7 +494,11 @@ export default function QuizPage() {
                             <p className={`text-lg font-black ${feedback.correct ? "text-emerald-700" : "text-amber-700"}`}>
                               {feedback.correct ? t("✓ To‘g‘ri javob! +{n} ball", { n: session.pointsPerCorrect }) : t("✗ Yana bir bor urinib ko‘r! Xatolardan o‘rganamiz.")}
                             </p>
-                            <p className="mt-1 text-slate-700">{ct(feedback.explanation)}</p>
+                            {feedback.correct ? (
+                              <p className="mt-1 text-slate-700">{ct(feedback.explanation)}</p>
+                            ) : (
+                              <WrongAnalysis chosen={ct(q.options[feedback.chosen])} correct={ct(q.options[feedback.correctIndex])} explanation={ct(feedback.explanation)} subject={subj.id} />
+                            )}
                             {feedback.event.type === "equip" && (
                               <p className="mt-1 font-bold text-blue-700">
                                 <Ico icon={Gift} /> {t("Yangi mukofot:")} <Ico icon={REWARDS[feedback.event.item].icon} /> {t(REWARDS[feedback.event.item].title)}

@@ -80,6 +80,17 @@ test("test o‘rtasida sahifa yangilansa, shu savoldan davom etadi", async ({ pa
   await expect(page.getByText("7 ta savol qoldi")).toBeVisible();
 });
 
+test("xato javobdan keyin yozma tahlil: tanlangan va to‘g‘ri javob, qayerda adashildi, qanday yechiladi", async ({ page, request }) => {
+  await loginViaApi(page, request);
+  await page.goto("/quiz?test=level-1");
+  await expect(page.getByText(/Savol 1 \/ 10/)).toBeVisible();
+  await answerCurrent(page, { wrong: true });
+  const card = page.getByRole("status").filter({ hasText: "Yana bir bor urinib ko‘r" });
+  for (const title of ["Sening javobing", "To‘g‘ri javob", "Qayerda adashding?", "Qanday yechiladi?"]) await expect(card.getByText(title, { exact: true })).toBeVisible();
+  await expect(card.getByText(/ga ko‘p|ga kam|ni tanlading/)).toBeVisible();
+  await page.screenshot({ path: "shots/wrong-analysis.png" });
+});
+
 test("xato kirish: noto‘g‘ri parol tushunarli xabar beradi", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email manzil").fill("nobody@example.com");

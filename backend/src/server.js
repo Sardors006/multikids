@@ -15,8 +15,6 @@ import { hasConsent, recordConsent, pinStatus, setPin, checkPin, overview, delet
 import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWeekly, listHeroes, assertHeroUnlocked } from "./gamification.js";
 import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
-import { getExplanationAudio, voiceEnabled } from "./voice.js";
-
 const PORT = Number(process.env.PORT) || 4000;
 const CLIENT_ORIGIN = (process.env.CLIENT_ORIGIN || "http://localhost:3000,https://multikids-q7zt.vercel.app").split(",").map((s) => s.trim());
 const MASCOTS = ["ajdarcha", "pandacha", "labubu", "mushukcha", "robotcha", "ayiqcha", "minioncha", "spidermancha", "mariocha", "kuchukcha", "yulduzcha"];
@@ -70,7 +68,7 @@ const rateLimit = (name, max = RATE_MAX, windowSec = 900) => async (req, _res, n
 
 /** Foydalanuvchi + faol bola ma’lumoti; rozilik holati bilan. */
 async function userPayload(user, child) {
-  return { ...publicUser(user, child), needsConsent: !(await hasConsent(user.id)), features: { hints: hintsEnabled(), voiceExplain: voiceEnabled() } };
+  return { ...publicUser(user, child), needsConsent: !(await hasConsent(user.id)), features: { hints: hintsEnabled() } };
 }
 
 /** Bolalar ma’lumotini qayta ishlashdan oldin ota-ona roziligi shart. */
@@ -267,16 +265,6 @@ app.post("/api/quiz/:id/hint", auth, requireConsent, rateLimit("hint", 60, 3600)
   const parsed = z.object({ index: z.number().int() }).safeParse(req.body);
   if (!parsed.success) throw bad("Noto‘g‘ri savol raqami");
   res.json(await getHint(req.child, req.params.id, parsed.data.index));
-});
-
-// Ovozli tushuntirish: javob berilgan savolning to‘g‘ri javobi va izohi (audio/mpeg). Kalit berilmasa — 503.
-app.post("/api/quiz/:id/explain", auth, requireConsent, async (req, res) => {
-  const parsed = z.object({ index: z.number().int() }).safeParse(req.body);
-  if (!parsed.success) throw bad("Noto‘g‘ri savol raqami");
-  const audio = await getExplanationAudio(req.child, req.params.id, parsed.data.index);
-  res.set("Content-Type", "audio/mpeg");
-  res.set("Cache-Control", "private, max-age=86400");
-  res.send(audio);
 });
 
 app.post("/api/quiz/:id/finish", auth, async (req, res) => {

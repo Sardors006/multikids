@@ -72,7 +72,7 @@ export async function boot() {
   }
 
   return {
-    base, db, call, signup, parentToken, start, playAll, finish, correctIndexFor, arrangeOptions, loc,
+    db, call, signup, parentToken, start, playAll, finish, correctIndexFor, arrangeOptions, loc,
     async stop() {
       server.close();
       await db.stop();
