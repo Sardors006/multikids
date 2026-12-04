@@ -269,12 +269,12 @@ app.post("/api/quiz/:id/hint", auth, requireConsent, rateLimit("hint", 60, 3600)
   res.json(await getHint(req.child, req.params.id, parsed.data.index));
 });
 
-// Ovozli tushuntirish: javob berilgan savolning to‘g‘ri javobi va izohi (audio/wav). Kalit berilmasa — 503.
+// Ovozli tushuntirish: javob berilgan savolning to‘g‘ri javobi va izohi (audio/mpeg). Kalit berilmasa — 503.
 app.post("/api/quiz/:id/explain", auth, requireConsent, async (req, res) => {
   const parsed = z.object({ index: z.number().int() }).safeParse(req.body);
   if (!parsed.success) throw bad("Noto‘g‘ri savol raqami");
   const audio = await getExplanationAudio(req.child, req.params.id, parsed.data.index);
-  res.set("Content-Type", "audio/wav");
+  res.set("Content-Type", "audio/mpeg");
   res.set("Cache-Control", "private, max-age=86400");
   res.send(audio);
 });

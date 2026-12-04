@@ -19,7 +19,7 @@ export function speak(kind: VoiceKind, locale: string, enabled: boolean): string
   if (enabled && typeof window !== "undefined") {
     try {
       current?.pause();
-      current = new Audio(`/voice/${lang}/${kind}-${i}.wav`);
+      current = new Audio(`/voice/${lang}/${kind}-${i}.mp3`);
       void current.play().catch(() => {});
     } catch {}
   }

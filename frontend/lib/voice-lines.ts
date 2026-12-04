@@ -1,5 +1,5 @@
-// Qahramon iboralari. Audio fayllar VoiceLab orqali bir marta yaratiladi: node scripts/make-voice.mjs
-// Fayl yo‘li: /voice/<uz|ru>/<turi>-<tartib raqami>.wav (tartib — massivdagi o‘rni). Matnni o‘zgartirsangiz, skriptni qayta ishga tushiring.
+// Qahramon iboralari. Audio fayllar ElevenLabs orqali bir marta yaratiladi: node scripts/make-voice.mjs
+// Fayl yo‘li: /voice/<uz|ru>/<turi>-<tartib raqami>.mp3 (tartib — massivdagi o‘rni). Matnni o‘zgartirsangiz: node scripts/make-voice.mjs --force
 
 export type VoiceKind = "correct" | "wrong" | "finishGood" | "finishTry";
 export type VoiceLang = "uz" | "ru";
