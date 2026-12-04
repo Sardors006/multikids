@@ -47,6 +47,10 @@ body::before {
 @media (min-width: 64rem) {
   body:has(.app-sidebar) {
     padding-left: 18rem;
+    transition: padding-left 0.3s;
+  }
+  html[data-sidebar="collapsed"] body:has(.app-sidebar) {
+    padding-left: 5rem;
   }
 }
 

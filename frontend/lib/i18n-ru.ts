@@ -17,6 +17,8 @@ export const RU: Record<string, string> = {
   "Menyu": "Меню",
   "Asosiy menyu": "Главное меню",
   "Yopish": "Закрыть",
+  "Yon panelni yopish": "Свернуть боковую панель",
+  "Yon panelni ochish": "Развернуть боковую панель",
   "Kirish": "Войти",
   "Ro‘yxatdan o‘tish": "Регистрация",
   "Ro‘yxatdan o‘ting": "Зарегистрируйтесь",

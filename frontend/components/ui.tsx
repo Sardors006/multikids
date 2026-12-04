@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
 import { readAppearance, saveAppearance } from "@/lib/appearance";
@@ -42,12 +42,12 @@ export function Card({ className = "", children }: { className?: string; childre
   return <div className={`rounded-3xl bg-white p-5 shadow-[0_6px_0_var(--color-blue-100)] ring-2 ring-blue-100 sm:p-6 ${className}`}>{children}</div>;
 }
 
-export function Logo({ locked = false, compact = false }: { locked?: boolean; compact?: boolean }) {
+export function Logo({ locked = false, compact = false, iconOnly = false }: { locked?: boolean; compact?: boolean; iconOnly?: boolean }) {
   const t = useT();
   const content = (
     <>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-500 text-white shadow-[0_4px_0_var(--color-blue-700)]">{t("M")}</span>
-      <span className={compact ? "max-[400px]:sr-only" : ""}>{t("MultiKids")}</span>
+      <span className={iconOnly ? "sr-only" : compact ? "max-[400px]:sr-only" : ""}>{t("MultiKids")}</span>
     </>
   );
   // Tugallanmagan testda logotip havola emas — sahifadan chiqib ketish yo‘li yo‘q.
@@ -127,6 +127,22 @@ const subscribeTheme = (cb: () => void) => {
   return () => o.disconnect();
 };
 
+// Kompyuterdagi yon panel yig‘ilganmi: <html data-sidebar="collapsed">, qurilmada eslab qolinadi (boot skripti — appearance.ts).
+const SIDEBAR_KEY = "multikids-sidebar";
+const subscribeSidebar = (cb: () => void) => {
+  const o = new MutationObserver(cb);
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-sidebar"] });
+  return () => o.disconnect();
+};
+function setSidebarCollapsed(v: boolean) {
+  if (v) document.documentElement.dataset.sidebar = "collapsed";
+  else delete document.documentElement.dataset.sidebar;
+  try {
+    if (v) localStorage.setItem(SIDEBAR_KEY, "collapsed");
+    else localStorage.removeItem(SIDEBAR_KEY);
+  } catch {}
+}
+
 export function ThemeToggle() {
   const t = useT();
   const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.theme === "dark", () => false);
@@ -203,11 +219,81 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
     router.push("/login");
   };
   const showNav = !!user && !locked;
+  const collapsed = useSyncExternalStore(subscribeSidebar, () => document.documentElement.dataset.sidebar === "collapsed", () => false);
+  const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.theme === "dark", () => false);
+
+  const collapseBtn = (mini: boolean) => (
+    <button
+      type="button"
+      onClick={() => setSidebarCollapsed(!mini)}
+      aria-label={mini ? t("Yon panelni ochish") : t("Yon panelni yopish")}
+      title={mini ? t("Yon panelni ochish") : t("Yon panelni yopish")}
+      aria-expanded={!mini}
+      className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-200 transition hover:bg-blue-100 hover:text-blue-900"
+    >
+      {mini ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
+    </button>
+  );
+
+  /** Ixcham (yig‘ilgan) yon panel: faqat ikonkalar, nomlar — maslahat (title) va ekran o‘quvchilari uchun. */
+  const miniPanel = () => (
+    <div className="flex min-h-full flex-col items-center gap-4 px-3 py-4">
+      <Logo locked={locked} iconOnly />
+      {collapseBtn(true)}
+      {locked && (
+        <span title={t("Test tugamaguncha chiqib bo‘lmaydi")} className="grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-900">
+          <Lock aria-hidden className="size-5" />
+          <span className="sr-only">{t("Test tugamaguncha chiqib bo‘lmaydi")}</span>
+        </span>
+      )}
+      {showNav && (
+        <nav aria-label={t("Asosiy menyu")} className="flex flex-col items-center gap-1.5 border-t border-blue-100 pt-4">
+          {NAV_LINKS.map((l) => {
+            const on = isActive(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                title={t(l.label)}
+                aria-current={on ? "page" : undefined}
+                className={`grid size-12 place-items-center rounded-2xl transition ${on ? "bg-blue-600 text-white shadow-[0_4px_0_var(--color-blue-800)]" : "text-blue-600 hover:bg-blue-100/70 hover:text-blue-900"}`}
+              >
+                <l.icon aria-hidden strokeWidth={2.25} className="size-5" />
+                <span className="sr-only">{t(l.label)}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+      <div className="mt-auto flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={() => saveAppearance({ ...readAppearance(), theme: dark ? "light" : "dark" })}
+          aria-label={t("Qorong‘i mavzu")}
+          title={t("Qorong‘i mavzu")}
+          className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100"
+        >
+          {dark ? <Moon aria-hidden className="size-5" /> : <Sun aria-hidden className="size-5 text-amber-500" />}
+        </button>
+        {showNav && (
+          <>
+            <span title={user.name} aria-hidden className="grid size-10 place-items-center rounded-full bg-blue-600 text-lg font-black text-white">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <button type="button" onClick={doLogout} aria-label={t("Chiqish")} title={t("Chiqish")} className="grid size-10 place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-600">
+              <LogOut aria-hidden className="size-5" />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   const panel = (onNavigate?: () => void) => (
     <div className="flex min-h-full flex-col gap-6 p-4">
-      <div className="px-1 pt-1">
+      <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <Logo locked={locked} />
+        {!onNavigate && collapseBtn(false)}
       </div>
       {locked && (
         <p className="rounded-2xl bg-amber-100 px-3 py-2.5 text-sm font-extrabold text-amber-900">
@@ -274,7 +360,9 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
 
   return (
     <>
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-72 overflow-y-auto border-r border-blue-100 bg-white/90 lg:block">{panel()}</aside>
+      <aside className={`app-sidebar fixed inset-y-0 left-0 z-30 hidden overflow-y-auto overflow-x-hidden border-r border-blue-100 bg-white/90 transition-[width] duration-300 lg:block ${collapsed ? "w-20" : "w-72"}`}>
+        {collapsed ? miniPanel() : panel()}
+      </aside>
 
       <header className="sticky top-0 z-30 px-2 pt-2 sm:px-4 sm:pt-3 lg:hidden">
         <div className="flex items-center justify-between gap-2 rounded-3xl bg-blue-100 px-3 py-2.5 shadow-[0_10px_28px_-14px_rgb(19_41_29/0.35)] ring-1 ring-blue-200/70">
