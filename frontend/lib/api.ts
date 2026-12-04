@@ -26,7 +26,7 @@ export type ChildInfo = {
   streak: number;
   bestStreak: number;
 };
-export type User = { id: string; name: string; email: string; profile: Profile; createdAt: string; child?: ChildInfo; needsConsent?: boolean; features?: { hints: boolean } };
+export type User = { id: string; name: string; email: string; profile: Profile; createdAt: string; child?: ChildInfo; needsConsent?: boolean; features?: { hints: boolean; voiceExplain?: boolean } };
 
 export type QuizQuestion = { id: string; prompt: string; options: string[]; difficulty: string; topic?: string; image?: { src: string; alt: string } | null };
 export type QuizMode = "quiz" | "mistakes" | "exam";
@@ -198,4 +198,23 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(tr(data.error || "Kutilmagan xatolik yuz berdi"), res.status);
   return data as T;
+}
+
+/** Audio javob (masalan, ovozli tushuntirish): POST, natija — Blob. Xato bo‘lsa null (ovoz ixtiyoriy). */
+export async function apiAudio(path: string, body: unknown): Promise<Blob | null> {
+  const token = tokenStore.get();
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(childStore.get() ? { "X-Child-Id": childStore.get()! } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
+  }
 }

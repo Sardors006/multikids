@@ -25,3 +25,24 @@ export function speak(kind: VoiceKind, locale: string, enabled: boolean): string
   }
   return locale === "uz-cyrl" ? toCyrillic(lines[i]) : lines[i];
 }
+
+/** Hozirgi ibora tugagach (ko‘pi bilan 5 soniya kutib) audioni ijro etadi. Yangi so‘z boshlansa yoki stopVoice() bo‘lsa — bekor. */
+export function playAfterCurrent(src: string, onStart?: () => void) {
+  const prev = current;
+  const play = () => {
+    if (current !== prev) return;
+    try {
+      current = new Audio(src);
+      onStart?.();
+      void current.play().catch(() => {});
+    } catch {}
+  };
+  if (!prev || prev.ended || prev.paused) return play();
+  const timer = setTimeout(play, 5000);
+  prev.addEventListener("ended", () => (clearTimeout(timer), play()), { once: true });
+}
+
+export function stopVoice() {
+  current?.pause();
+  current = null;
+}

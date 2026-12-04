@@ -1,7 +1,7 @@
 "use client";
 
 import { useContentT, useI18n, useT } from "@/lib/i18n";
-import { speak } from "@/lib/voice";
+import { playAfterCurrent, speak, stopVoice } from "@/lib/voice";
 import type { VoiceKind } from "@/lib/voice-lines";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { REWARDS, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { confetti, playSound } from "@/lib/effects";
 import { useOnline } from "@/lib/online";
-import { api, ApiError, type NewAchievement, type AnswerResult, type QuizMode, type QuizQuestion, type QuizResult, type QuizSession, type QuizState, type TestId } from "@/lib/api";
+import { api, apiAudio, ApiError, type NewAchievement, type AnswerResult, type QuizMode, type QuizQuestion, type QuizResult, type QuizSession, type QuizState, type TestId } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
 
 const EMPTY: QuizState = { answered: 0, correct: 0, incorrect: 0, score: 0, streak: 0, equipped: [], earned: [] };
@@ -123,15 +123,37 @@ export default function QuizPage() {
   const [speech, setSpeech] = useState<{ text: string; sad: boolean; id: number } | null>(null);
   const speechTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const say = useCallback(
-    (kind: VoiceKind, delay = 350) => {
+    (kind: VoiceKind, delay = 350, after?: () => void) => {
       clearTimeout(speechTimer.current);
       speechTimer.current = setTimeout(() => {
         const text = speak(kind, locale, userRef.current?.child?.soundEnabled ?? true);
         setSpeech({ text, sad: kind === "wrong" || kind === "finishTry", id: Date.now() });
         speechTimer.current = setTimeout(() => setSpeech(null), 3600);
+        after?.();
       }, delay);
     },
     [locale],
+  );
+
+  /** Xato javobdan keyin: qahramon to‘g‘ri javobni va nega shunday ekanini tushuntiradi (ovoz serverdan, gap pufagi bilan). */
+  const explainAfterWrong = useCallback(
+    (sessionId: string, idx: number, teach: string) => {
+      const u = userRef.current;
+      const voiced = !!u?.features?.voiceExplain && (u.child?.soundEnabled ?? true);
+      const blob = voiced ? apiAudio(`/api/quiz/${sessionId}/explain`, { index: idx }) : Promise.resolve(null);
+      const showTeach = () => {
+        clearTimeout(speechTimer.current);
+        setSpeech({ text: teach, sad: false, id: Date.now() });
+        speechTimer.current = setTimeout(() => setSpeech(null), 9000);
+      };
+      say("wrong", 350, () => {
+        void blob.then((b) => {
+          if (b) playAfterCurrent(URL.createObjectURL(b), showTeach);
+          else setTimeout(showTeach, 2600);
+        });
+      });
+    },
+    [say],
   );
   useEffect(() => () => clearTimeout(speechTimer.current), []);
 
@@ -260,7 +282,13 @@ export default function QuizPage() {
       setReaction((p) => ({ kind: ev.type, item: "item" in ev ? ev.item : null, nonce: p.nonce + 1 }));
       if (r.correct) setMoodFor(ev.type === "celebrate" || r.state.streak >= 5 ? "celebrating" : "happy", 2600);
       else setMoodFor("sad", 2800);
-      say(r.correct ? "correct" : "wrong");
+      if (r.correct) say("correct");
+      else {
+        const right = q ? ct(q.options[r.correctIndex]) : "";
+        const why = ct(r.explanation).trim();
+        const teach = /^to‘g‘ri javob/i.test(r.explanation.trim()) ? why : [t("To‘g‘ri javob: {a}.", { a: right }), why].filter(Boolean).join(" ");
+        explainAfterWrong(session.sessionId, index, teach);
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 0) {
         // Tarmoq yo‘q: javob serverga yetmadi, "to‘g‘ri" deb ko‘rsatmaymiz. Aloqa tiklangach o‘zi qayta yuboriladi (server takroriy javobni ikki marta hisoblamaydi).
@@ -280,6 +308,9 @@ export default function QuizPage() {
 
   async function next() {
     if (!session) return;
+    stopVoice();
+    clearTimeout(speechTimer.current);
+    setSpeech(null);
     if (feedback?.next) {
       setQ(feedback.next);
       setIndex((i) => i + 1);
