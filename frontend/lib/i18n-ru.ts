@@ -15,6 +15,8 @@ export const RU: Record<string, string> = {
   "Ota-onalar": "Родителям",
   "Chiqish": "Выйти",
   "Menyu": "Меню",
+  "Asosiy menyu": "Главное меню",
+  "Yopish": "Закрыть",
   "Kirish": "Войти",
   "Ro‘yxatdan o‘tish": "Регистрация",
   "Ro‘yxatdan o‘ting": "Зарегистрируйтесь",

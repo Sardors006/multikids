@@ -4,7 +4,8 @@ import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Lock, Moon, Sun, TriangleAlert, WifiOff, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
 import { readAppearance, saveAppearance } from "@/lib/appearance";
@@ -149,7 +150,19 @@ export function ThemeToggle() {
   );
 }
 
-/** `locked` — aralash test yoki imtihon davomida: menyu, havolalar va chiqish tugmasi olib tashlanadi. */
+const NAV_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/dashboard", label: "Bosh sahifa", icon: House },
+  { href: "/tests", label: "Testlar", icon: ClipboardList },
+  { href: "/tasks", label: "Vazifalar", icon: Target },
+  { href: "/progress", label: "Natijalar", icon: ChartColumn },
+  { href: "/profile", label: "Profil", icon: UserRound },
+  { href: "/parent", label: "Ota-onalar", icon: ShieldCheck },
+];
+
+/**
+ * Asosiy menyu: kompyuterda chapdagi doimiy yon panel, telefonda tepadagi panel va chapdan chiquvchi menyu.
+ * `locked` — aralash test yoki imtihon davomida: menyu, havolalar va chiqish tugmasi olib tashlanadi.
+ */
 export function AppHeader({ locked = false }: { locked?: boolean }) {
   const t = useT();
   const { user, logout } = useAuth();
@@ -157,6 +170,16 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const online = useOnline();
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   const [kids, setKids] = useState<{ id: string; name: string }[]>([]);
   const [activeKid, setActiveKid] = useState("");
   useEffect(() => {
@@ -174,110 +197,124 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/dashboard";
   };
-  const links = [
-    { href: "/dashboard", label: "Bosh sahifa" },
-    { href: "/tests", label: "Testlar" },
-    { href: "/tasks", label: "Vazifalar" },
-    { href: "/progress", label: "Natijalar" },
-    { href: "/profile", label: "Profil" },
-    { href: "/parent", label: "Ota-onalar" },
-  ];
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return (
-    <header className="sticky top-0 z-30 px-2 pt-2 sm:px-4 sm:pt-3">
-      <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-blue-100 shadow-[0_10px_28px_-14px_rgb(19_41_29/0.35)] ring-1 ring-blue-200/70">
-        {!online && (
-          <div role="status" className="bg-amber-100 px-4 py-1.5 text-center text-sm font-bold text-amber-900">
-            <Ico icon={WifiOff} /> {t("Internet yo‘q. Test va natijalar uchun aloqa kerak — tiklangach davom etasiz.")}
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-          <Logo locked={locked} compact />
-          {locked && (
-            <span className="ml-auto rounded-full bg-amber-100 px-3 py-1 text-sm font-extrabold text-amber-900">
-              <Ico icon={Lock} /> {t("Test tugamaguncha chiqib bo‘lmaydi")}
-            </span>
-          )}
-          <LanguageSwitcher className={locked ? "" : "ml-auto"} />
-          {user && !locked && (
-            <>
-              {kids.length > 1 && (
-                <select
-                  aria-label={t("Bola profili")}
-                  value={activeKid}
-                  onChange={(e) => switchKid(e.target.value)}
-                  className="max-w-36 rounded-xl border-2 border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-blue-800"
-                >
-                  {kids.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <nav className="hidden items-center gap-0.5 lg:flex">
-                {links.map((l) => (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    aria-current={isActive(l.href) ? "page" : undefined}
-                    className={`rounded-full px-3.5 py-2 font-bold transition ${isActive(l.href) ? "bg-blue-200/80 text-blue-950" : "text-slate-700 hover:bg-blue-50/80 hover:text-blue-900"}`}
-                  >
-                    {t(l.label)}
-                  </Link>
-                ))}
-              </nav>
-            </>
-          )}
-          <div className={user && !locked ? "hidden lg:block" : locked ? "hidden sm:block" : ""}>
-            <ThemeToggle />
-          </div>
-          {user && !locked && (
-            <>
-              <button
-                onClick={() => {
-                  logout();
-                  router.push("/login");
-                }}
-                className="hidden rounded-full px-3 py-2 font-bold text-slate-700 hover:bg-red-50 hover:text-red-600 lg:block"
-              >
-                {t("Chiqish")}
-              </button>
-              <button className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 font-bold text-blue-800 ring-1 ring-blue-200 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t("Menyu")}>
-                ☰
-              </button>
-            </>
-          )}
-        </div>
+  const doLogout = () => {
+    logout();
+    router.push("/login");
+  };
+  const showNav = !!user && !locked;
+
+  const panel = (onNavigate?: () => void) => (
+    <div className="flex min-h-full flex-col gap-6 p-4">
+      <div className="px-1 pt-1">
+        <Logo locked={locked} />
       </div>
-      {user && !locked && open && (
-        <nav className="mx-auto mt-2 flex max-w-6xl flex-col gap-1 rounded-3xl bg-white p-2 shadow-lg ring-1 ring-blue-100 lg:hidden">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              aria-current={isActive(l.href) ? "page" : undefined}
-              className={`rounded-2xl px-3 py-3 font-bold ${isActive(l.href) ? "bg-blue-100 text-blue-950" : "text-slate-700 hover:bg-blue-50"}`}
-            >
-              {t(l.label)}
-            </Link>
-          ))}
-          <div className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2 font-bold text-slate-700">
-            {t("Qorong‘i mavzu")}
-            <ThemeToggle />
-          </div>
-          <button
-            onClick={() => {
-              logout();
-              router.push("/login");
-            }}
-            className="rounded-2xl px-3 py-3 text-left font-bold text-red-600 hover:bg-red-50"
-          >
-            {t("Chiqish")}
-          </button>
+      {locked && (
+        <p className="rounded-2xl bg-amber-100 px-3 py-2.5 text-sm font-extrabold text-amber-900">
+          <Ico icon={Lock} /> {t("Test tugamaguncha chiqib bo‘lmaydi")}
+        </p>
+      )}
+      {showNav && kids.length > 1 && (
+        <label className="block">
+          <span className="mb-1.5 block px-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{t("Bola profili")}</span>
+          <select value={activeKid} onChange={(e) => switchKid(e.target.value)} className="w-full rounded-xl border-2 border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-800">
+            {kids.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {showNav && (
+        <nav aria-label={t("Asosiy menyu")} className="flex flex-col gap-1.5">
+          {NAV_LINKS.map((l) => {
+            const on = isActive(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={onNavigate}
+                aria-current={on ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 font-bold transition ${on ? "bg-blue-600 text-white shadow-[0_4px_0_var(--color-blue-800)]" : "text-slate-700 hover:bg-blue-100/70 hover:text-blue-900"}`}
+              >
+                <l.icon aria-hidden strokeWidth={2.25} className={`size-5 shrink-0 ${on ? "" : "text-blue-600"}`} />
+                {t(l.label)}
+              </Link>
+            );
+          })}
         </nav>
       )}
-    </header>
+      <div className="mt-auto space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
+        {showNav && (
+          <div className="flex items-center gap-3 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-100">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-lg font-black text-white">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-extrabold text-blue-950">{user.name}</p>
+              {user.child && (
+                <p className="truncate text-xs font-bold text-slate-500">
+                  {t("{n}-daraja", { n: user.child.level })} · {t(user.child.levelTitle)}
+                </p>
+              )}
+            </div>
+            <button type="button" onClick={doLogout} aria-label={t("Chiqish")} title={t("Chiqish")} className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-600">
+              <LogOut aria-hidden className="size-5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-72 overflow-y-auto border-r border-blue-100 bg-white/90 lg:block">{panel()}</aside>
+
+      <header className="sticky top-0 z-30 px-2 pt-2 sm:px-4 sm:pt-3 lg:hidden">
+        <div className="flex items-center justify-between gap-2 rounded-3xl bg-blue-100 px-3 py-2.5 shadow-[0_10px_28px_-14px_rgb(19_41_29/0.35)] ring-1 ring-blue-200/70">
+          <Logo locked={locked} compact />
+          {locked ? (
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-extrabold text-amber-900">
+              <Ico icon={Lock} /> {t("Test tugamaguncha chiqib bo‘lmaydi")}
+            </span>
+          ) : showNav ? (
+            <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("Menyu")} className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-800 ring-1 ring-blue-200">
+              <Menu aria-hidden className="size-5" />
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
+          )}
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {showNav && open && (
+          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t("Menyu")}>
+            <motion.button type="button" aria-label={t("Yopish")} onClick={() => setOpen(false)} className="absolute inset-0 bg-blue-950/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-2xl" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "tween", duration: 0.22 }}>
+              <button type="button" onClick={() => setOpen(false)} aria-label={t("Yopish")} className="absolute right-3 top-4 grid size-10 place-items-center rounded-xl text-slate-500 hover:bg-blue-50">
+                <X aria-hidden className="size-5" />
+              </button>
+              {panel(() => setOpen(false))}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {!online && (
+        <div role="status" className="fixed bottom-3 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 rounded-2xl bg-amber-100 px-4 py-2.5 text-center text-sm font-bold text-amber-900 shadow-lg ring-1 ring-amber-200 lg:left-[calc(50%+9rem)]">
+          <Ico icon={WifiOff} /> {t("Internet yo‘q. Test va natijalar uchun aloqa kerak — tiklangach davom etasiz.")}
+        </div>
+      )}
+    </>
   );
 }

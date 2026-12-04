@@ -175,7 +175,7 @@ export default function Dashboard() {
         </div>
 
         <aside className="order-1 lg:order-2">
-          <div className="sticky top-24 rounded-4xl bg-blue-50/90 p-4 shadow-[0_8px_0_var(--color-blue-100)] ring-2 ring-blue-100">
+          <div className="sticky top-24 rounded-4xl lg:top-6 bg-blue-50/90 p-4 shadow-[0_8px_0_var(--color-blue-100)] ring-2 ring-blue-100">
             <p className="sr-only">{t("Mening qahramonim")}</p>
             <MascotView id={mascot} mood={worn.length ? "wearing_rewards" : "idle"} equipped={worn} reaction={{ kind: "none", nonce: 0 }} className="h-72 sm:h-96" />
             <p className="mt-2 text-center text-2xl font-black text-blue-950">{t(CHARACTER_BY_ID[mascot].name)}</p>

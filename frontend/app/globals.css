@@ -43,6 +43,13 @@ body::before {
   background-size: cover, auto;
   background-position: center top, 0 0;
 }
+/* Kompyuterda chapdagi yon panel (w-72) uchun kontentga joy. */
+@media (min-width: 64rem) {
+  body:has(.app-sidebar) {
+    padding-left: 18rem;
+  }
+}
+
 html[data-theme="dark"] body::before {
   display: none;
 }
