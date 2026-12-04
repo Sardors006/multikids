@@ -146,10 +146,11 @@ export default function QuizPage() {
         setSpeech({ text: teach, sad: false, id: Date.now() });
         speechTimer.current = setTimeout(() => setSpeech(null), 9000);
       };
+      // Matn ovozni kutmaydi: qisqa iboradan keyin darhol chiqadi; ovoz (birinchi marta yaratilsa sekin bo‘lishi mumkin) tayyor bo‘lgach qo‘shiladi.
       say("wrong", 350, () => {
+        const timer = setTimeout(showTeach, 2600);
         void blob.then((b) => {
-          if (b) playAfterCurrent(URL.createObjectURL(b), showTeach);
-          else setTimeout(showTeach, 2600);
+          if (b) playAfterCurrent(URL.createObjectURL(b), () => (clearTimeout(timer), showTeach()));
         });
       });
     },
