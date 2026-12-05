@@ -28,6 +28,10 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
   await page.waitForURL("**/onboarding");
 
+  // Ro‘yxatdan to‘liq o‘tilmaguncha yon panel yo‘q
+  await expect(page.getByRole("radio", { name: /Pandacha/ })).toBeVisible();
+  await expect(page.locator(".app-sidebar")).toHaveCount(0);
+
   await page.getByRole("radio", { name: /Pandacha/ }).click();
   await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
   await page.getByRole("button", { name: /Davom etish/ }).click();
@@ -37,6 +41,7 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByRole("button", { name: "Darsni boshlash" }).click();
   await page.waitForURL("**/dashboard");
   await expect(page.getByText("Salom, Aziz!")).toBeVisible();
+  await expect(page.locator(".app-sidebar").first()).toBeAttached();
 
   // Testlar ro‘yxati: 5 bosqich, faqat birinchisi ochiq
   await page.getByRole("link", { name: /Testlarni ko‘rish/ }).click();
@@ -87,7 +92,7 @@ test("xato javobdan keyin yozma tahlil: tanlangan va to‘g‘ri javob, qayerda 
   await answerCurrent(page, { wrong: true });
   const card = page.getByRole("status").filter({ hasText: "Yana bir bor urinib ko‘r" });
   for (const title of ["Sening javobing", "To‘g‘ri javob", "Qayerda adashding?", "Qanday yechiladi?"]) await expect(card.getByText(title, { exact: true })).toBeVisible();
-  await expect(card.getByText(/ga ko‘p|ga kam|ni tanlading/)).toBeVisible();
+  await expect(card.getByText(/ga ko‘p|ga kam|ni tanlading/).first()).toBeVisible();
   await page.screenshot({ path: "shots/wrong-analysis.png" });
 });
 
@@ -316,4 +321,19 @@ test("kirill rejimida savol matni ham o‘giriladi (o‘zbek tilidagi fan)", asy
   const prompt = (await page.locator("main h1").first().textContent()) ?? "";
   expect(prompt).toMatch(/[А-Яа-яЎўҚқҒғҲҳ]/);
   expect(prompt).not.toMatch(/\b(qaysi|so‘z|harf)\b/i);
+});
+
+test("telefonda til tanlash yuqori panelda menyu tugmasi yonida, ochiladigan menyuda yo‘q", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await loginViaApi(page, request);
+  await page.goto("/dashboard");
+  const header = page.locator("header").first();
+  await expect(header.getByRole("radiogroup", { name: /Til/ })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Menyu" })).toBeVisible();
+  await page.screenshot({ path: "shots/mobile-header.png" });
+  await header.getByRole("button", { name: "Menyu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menyu" });
+  await expect(drawer.getByRole("link", { name: /Testlar/ })).toBeVisible();
+  await expect(drawer.getByRole("radiogroup", { name: /Til/ })).toHaveCount(0);
+  await page.screenshot({ path: "shots/mobile-drawer.png" });
 });

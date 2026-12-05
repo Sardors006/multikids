@@ -332,8 +332,9 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
         </nav>
       )}
       <div className="mt-auto space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <LanguageSwitcher />
+        {/* Telefonda til tanlash yuqori paneldagi menyu tugmasi yonida, shuning uchun ochiladigan menyuda takrorlanmaydi. */}
+        <div className={`flex items-center gap-2 ${onNavigate ? "justify-end" : "justify-between"}`}>
+          {!onNavigate && <LanguageSwitcher />}
           <ThemeToggle />
         </div>
         {showNav && (
@@ -372,9 +373,12 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
               <Ico icon={Lock} /> {t("Test tugamaguncha chiqib bo‘lmaydi")}
             </span>
           ) : showNav ? (
-            <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("Menyu")} className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-800 ring-1 ring-blue-200">
-              <Menu aria-hidden className="size-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("Menyu")} className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-800 ring-1 ring-blue-200">
+                <Menu aria-hidden className="size-5" />
+              </button>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               <LanguageSwitcher />

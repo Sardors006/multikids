@@ -4,8 +4,9 @@ import { useT } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, MousePointerClick, PartyPopper } from "lucide-react";
-import { AppHeader, Alert, Button, Ico, PageLoader } from "@/components/ui";
+import { Check, Lock, LogOut, MousePointerClick, PartyPopper } from "lucide-react";
+import { Alert, Button, Ico, Logo, PageLoader, ThemeToggle } from "@/components/ui";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { MascotView } from "@/components/MascotView";
 import { CHARACTERS, CHARACTER_BY_ID, GRADES, type Grade, type MascotId, type Subject } from "@/lib/data";
@@ -18,7 +19,7 @@ type Step = "character" | "welcome" | "grade" | "subject";
 export default function Onboarding() {
   const t = useT();
   const user = useRequireUser({ onboarded: false });
-  const { updateProfile } = useAuth();
+  const { updateProfile, logout } = useAuth();
   const router = useRouter();
   const curriculum = useCurriculum();
   const [step, setStep] = useState<Step | null>(null);
@@ -72,7 +73,28 @@ export default function Onboarding() {
 
   return (
     <>
-      <AppHeader />
+      {/* Ro‘yxatdan to‘liq o‘tilmaguncha yon panel (menyu) ko‘rsatilmaydi — faqat logotip, til, mavzu va chiqish. */}
+      <header className="sticky top-0 z-30 border-b border-blue-100 bg-white/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <Logo locked compact />
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.push("/login");
+              }}
+              aria-label={t("Chiqish")}
+              title={t("Chiqish")}
+              className="grid size-10 place-items-center rounded-xl text-slate-500 ring-1 ring-blue-100 transition hover:bg-blue-50 hover:text-blue-700"
+            >
+              <LogOut aria-hidden className="size-5" />
+            </button>
+          </div>
+        </div>
+      </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <ol className="mb-6 flex items-center justify-center gap-2" aria-label={t("Qadamlar")}>
           {labels.map((l, i) => (
