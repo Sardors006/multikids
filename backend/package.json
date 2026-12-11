@@ -11,7 +11,8 @@
     "db:migrate":"node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
     "db:import": "node scripts/import-json.js",
-    "images": "node scripts/make-images.js"
+    "images": "node scripts/make-images.js",
+    "games": "node scripts/generate-book-games.js"
   },
   "keywords": [],
   "author": "",

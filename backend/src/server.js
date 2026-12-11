@@ -15,6 +15,7 @@ import { hasConsent, recordConsent, pinStatus, setPin, checkPin, overview, delet
 import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWeekly, listHeroes, assertHeroUnlocked } from "./gamification.js";
 import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
+import { listBooks, searchTopics, startBookQuiz, checkBookAnswer } from "./books/index.js";
 const PORT = Number(process.env.PORT) || 4000;
 const CLIENT_ORIGIN = (process.env.CLIENT_ORIGIN || "http://localhost:3000,https://multikids-q7zt.vercel.app").split(",").map((s) => s.trim());
 const MASCOTS = ["ajdarcha", "pandacha", "labubu", "mushukcha", "robotcha", "ayiqcha", "minioncha", "spidermancha", "mariocha", "kuchukcha", "yulduzcha"];
@@ -277,6 +278,23 @@ app.get("/api/tests", auth, async (req, res) => {
   const parsed = startSchema.pick({ grade: true, subject: true }).safeParse({ grade: Number(req.query.grade ?? req.child.grade), subject: req.query.subject ?? req.child.subject });
   if (!parsed.success) throw bad("Sinf yoki fan noto‘g‘ri");
   res.json({ tests: await listTests(req.child, parsed.data) });
+});
+// --- Darsliklar: maktab darsliklarining har bir darsi bo‘yicha mashqlar (matnlar { uz, ru }) ---
+app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks() }));
+app.get("/api/books/search", auth, async (req, res) => {
+  const parsed = z.object({ subject: z.enum(SUBJECTS).optional(), book: z.string().max(40).optional(), q: z.string().max(60).optional() }).safeParse(req.query);
+  if (!parsed.success) throw bad("Qidiruv so‘rovi noto‘g‘ri");
+  res.json({ topics: searchTopics(parsed.data) });
+});
+app.get("/api/books/topics/:topic/quiz", auth, async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.slice(0, 60) : "";
+  res.json(startBookQuiz(req.params.topic, { q }));
+});
+const bookAnswerSchema = z.object({ quizId: z.string().uuid(), questionId: z.string().max(80), answer: z.number().int() });
+app.post("/api/books/answer", auth, async (req, res) => {
+  const parsed = bookAnswerSchema.safeParse(req.body);
+  if (!parsed.success) throw bad("Noto‘g‘ri javob");
+  res.json(checkBookAnswer(parsed.data));
 });
 // --- Do‘kon, kun savoli, haftalik topshiriqlar, albom ---
 app.get("/api/shop", auth, async (req, res) => res.json(await listShop(req.child)));

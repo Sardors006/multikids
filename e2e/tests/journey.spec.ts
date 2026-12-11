@@ -337,3 +337,108 @@ test("telefonda til tanlash yuqori panelda menyu tugmasi yonida, ochiladigan men
   await expect(drawer.getByRole("radiogroup", { name: /Til/ })).toHaveCount(0);
   await page.screenshot({ path: "shots/mobile-drawer.png" });
 });
+
+test("darsliklar: fan moduli → mavzuni qidirish → savollar, qahramon o‘ng tomonda", async ({ page, request }) => {
+  await loginViaApi(page, request, { grade: 1, subject: "native-language", mascot: "pandacha" });
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Darsliklar" }).first().click();
+  await expect(page).toHaveURL(/\/darsliklar/);
+
+  // 1) Fan modullari: darsligi bor fanlar ochiq, qolganlari "Tez orada"
+  await expect(page.getByRole("button", { name: /Matematika.*Tez orada/ })).toBeDisabled();
+  await page.screenshot({ path: "test-results/darsliklar-modules.png", fullPage: true });
+  await page.getByRole("button", { name: /^O‘qish/ }).click();
+
+  // 2) Qidiruv: «qish» — mavzu nomida, «o‘qish» so‘zi chalg‘itmaydi
+  const search = page.getByRole("searchbox", { name: "Mavzuni qidirish" });
+  await search.fill("qish");
+  await expect(page.getByText(/«qish» bo‘yicha \d+ ta mavzu topildi/)).toBeVisible();
+  await expect(page.locator("main mark", { hasText: "qish" }).first()).toBeVisible();
+  await search.fill("Ulug‘bek");
+  await expect(page.getByText(/«Ulug‘bek» — \d+ ta savolda/).first()).toBeVisible();
+  await page.screenshot({ path: "test-results/darsliklar-search.png", fullPage: true });
+  await search.fill("zzzqqq");
+  await expect(page.getByText(/hech narsa topilmadi/)).toBeVisible();
+  await search.fill("");
+  // Ko‘rib chiqishda darslar bo‘limlarga ajratilgan, har biri alohida mavzu
+  await expect(page.getByRole("heading", { name: "Qoyilman qish ishiga" })).toBeVisible();
+  // Bo‘limlar yig‘iladigan: faqat birinchisi ochiq, yopiqlarida darslar soni ko‘rinadi; bitta faol «Boshlash» kartasi
+  const winter = page.getByRole("button", { name: "Qoyilman qish ishiga" });
+  await expect(winter).toHaveAttribute("aria-expanded", "false");
+  await expect(winter).toContainText(/\d+ ta dars/);
+  await expect(page.locator("main [aria-expanded=true]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Boshlash/ })).toHaveCount(1);
+  await winter.click();
+  await expect(winter).toHaveAttribute("aria-expanded", "true");
+  await page.screenshot({ path: "test-results/darsliklar-lessons.png", fullPage: true });
+  await expect(page.locator("main").last()).not.toContainText(/\p{Extended_Pictographic}/u); // stiker emas — ikonka
+  await expect(page.getByRole("button", { name: /O‘lkamda qish/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Takrorlash|takrorlash/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "O‘qish savodxonligi · 1-qism" }).click();
+  await expect(page.getByRole("button", { name: /O‘qish savodxonligi · 2-qism/ })).toHaveAttribute("aria-pressed", "false");
+  await search.fill("qish");
+  await page.getByRole("button", { name: /O‘lkamda qish/ }).click();
+
+  // 3) 1-sinf o‘yin ekrani: tepada «Ortga» + raund, markazda qahramon + savol + ovoz, pastda 2–3 ta katta javob
+  await expect(page.getByText("Raund 1/4")).toBeVisible();
+  await expect(page.getByText(/O‘lkamda qish/)).toBeVisible();
+  const answers = page.locator("main > section").last().getByRole("button");
+  await expect(answers).toHaveCount(2); // birinchi o‘yin — «Ha / Yo‘q»
+  await expect(answers.first()).toContainText("Ha");
+  const back = (await page.getByRole("button", { name: "Ortga" }).boundingBox())!;
+  const question = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  const mascot = (await page.locator("main canvas").first().boundingBox())!;
+  const firstAnswer = (await answers.first().boundingBox())!;
+  expect(back.y).toBeLessThan(mascot.y);
+  expect(mascot.y).toBeLessThan(question.y);
+  expect(firstAnswer.y).toBeGreaterThan(question.y + question.height);
+  expect(firstAnswer.height).toBeGreaterThanOrEqual(100);
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByText(`Raund ${i + 1}/4`)).toBeVisible();
+    const opts = await answers.count();
+    expect(opts).toBeGreaterThanOrEqual(2);
+    expect(opts).toBeLessThanOrEqual(3);
+    await answers.first().click();
+    if (i === 0) await page.screenshot({ path: "test-results/darsliklar-question.png" });
+    await page.getByRole("button", { name: /Keyingisi|Natijani ko‘rish/ }).click();
+  }
+  await expect(page.getByRole("button", { name: /Yana o‘ynash/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/darsliklar-result.png" });
+
+  // Harf darsi: tovush, harf, tushib qolgan harf, bo‘g‘in o‘yinlari
+  // «Keyingisi» — darslikdagi keyingi darsni ochadi
+  await page.getByRole("button", { name: "Keyingisi" }).click();
+  await expect(page.getByText(/Rosa maza qish/).first()).toBeVisible();
+  await expect(page.getByText(/^Raund 1\//)).toBeVisible();
+  await page.getByRole("button", { name: "Ortga" }).click();
+  // Tugatilgan dars belgilanadi (qidiruvda mos bo‘lim avtomatik ochiladi)
+  await page.getByRole("searchbox", { name: "Mavzuni qidirish" }).fill("O‘lkamda qish");
+  await expect(page.getByRole("button", { name: /O‘lkamda qish.*Bajarilgan/ })).toBeVisible();
+  await page.getByRole("button", { name: "Fanlar" }).click();
+  await page.getByRole("button", { name: /^Ona tili/ }).click();
+  await page.getByRole("searchbox", { name: "Mavzuni qidirish" }).fill("M harfi");
+  await expect(page.getByRole("button", { name: /\[m\] tovushi\. M harfi/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/darsliklar-letter-cards.png", fullPage: true });
+  await page.getByRole("button", { name: /\[m\] tovushi\. M harfi/ }).click();
+  await expect(page.getByText("Raund 1/4")).toBeVisible();
+  await expect(answers).toHaveCount(3);
+  await expect(answers.first().locator("svg")).toBeVisible(); // javobdagi rasm — ikonka
+  await expect(page.locator("main").last()).not.toContainText(/\p{Extended_Pictographic}/u);
+  await page.screenshot({ path: "test-results/darsliklar-letter.png" });
+  await page.getByRole("button", { name: "Ortga" }).click();
+
+  // 4) Rus tili: fanlar, darslar va savollar ruscha
+  await page.evaluate(() => localStorage.setItem("multikids-locale", "ru"));
+  await page.goto("/darsliklar");
+  await page.getByRole("button", { name: /^Чтение/ }).click();
+  await expect(page.getByRole("heading", { name: "Чудеса зимы" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Поиск темы" }).fill("зима");
+  await page.getByRole("button", { name: /Зима в моём крае/ }).click();
+  await expect(page.getByText(/Зима в моём крае/)).toBeVisible();
+  await expect(page.getByText("Раунд 1/4")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Назад" })).toBeVisible();
+  await page.locator("main > section").last().getByRole("button").first().click();
+  await expect(page.getByRole("button", { name: /Дальше/ })).toBeVisible();
+  await expect(page.locator("main").last()).not.toContainText(/she’rida|so‘zining/);
+  await page.screenshot({ path: "test-results/darsliklar-ru.png" });
+});

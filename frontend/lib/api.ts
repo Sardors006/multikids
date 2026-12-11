@@ -199,3 +199,19 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (!res.ok) throw new ApiError(tr(data.error || "Kutilmagan xatolik yuz berdi"), res.status);
   return data as T;
 }
+// --- Darsliklar --- (matnlar ikki tilda keladi: { uz, ru })
+export type Bi = { uz: string; ru: string };
+export type Book = { id: string; title: Bi; part: Bi | null; grade: number; subject: Subject; authors: string; total: number; topics: number };
+export type BookTopic = { bookId: string; section: Bi; topicId: string; title: Bi; lesson?: number; review?: boolean; total: number; matches: number; titleHit: boolean };
+export type BookQuiz = {
+  quizId: string;
+  focus: string | null;
+  book: { id: string; title: Bi; part: Bi | null; subject: Subject };
+  section: Bi;
+  topic: { id: string; title: Bi; lesson?: number; review?: boolean };
+  questions: BookGame[];
+};
+/** 1-sinf mini-o‘yini: tovush, harf, bo‘g‘in, «Ha / Yo‘q», topishmoq, so‘z ma’nosi yoki oddiy savol. */
+export type BookGameKind = "sound" | "case" | "missing" | "syllables" | "yesno" | "riddle" | "meaning" | "choice";
+export type BookGame = { id: string; kind: BookGameKind; prompt: Bi; picture: string | null; display: string | null; options: (Bi & { emoji?: string })[] };
+export type BookAnswer = { correct: boolean; correctIndex: number; explanation: Bi };

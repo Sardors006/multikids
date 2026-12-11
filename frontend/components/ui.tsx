@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
 import { readAppearance, saveAppearance } from "@/lib/appearance";
@@ -169,6 +169,7 @@ export function ThemeToggle() {
 const NAV_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Bosh sahifa", icon: House },
   { href: "/tests", label: "Testlar", icon: ClipboardList },
+  { href: "/darsliklar", label: "Darsliklar", icon: BookOpen },
   { href: "/tasks", label: "Vazifalar", icon: Target },
   { href: "/progress", label: "Natijalar", icon: ChartColumn },
   { href: "/profile", label: "Profil", icon: UserRound },

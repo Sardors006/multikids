@@ -123,3 +123,15 @@ export function useContentT(subject?: string | null) {
   const { locale } = useI18n();
   return useCallback((text: string) => contentText(locale, text, subject), [locale, subject]);
 }
+
+/**
+ * Ikki tilli kontent ({ uz, ru }) uchun: rus rejimida ruschasi, kirillda o‘zbekchasi kirillga o‘girilgan holda.
+ * `latin` — lotin harflarini o‘rgatadigan matnlar (Alifbe kabi) kirillga o‘girilmaydi.
+ */
+export function useBi(latin = false) {
+  const { locale } = useI18n();
+  return useCallback(
+    (v: { uz: string; ru: string } | null | undefined) => (!v ? "" : locale === "ru" ? v.ru : latin ? v.uz : contentText(locale, v.uz)),
+    [locale, latin],
+  );
+}

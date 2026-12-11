@@ -1,0 +1,119 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { boot } from "../test-support/api.js";
+import { BOOKS } from "../src/books/index.js";
+
+let t;
+before(async () => {
+  t = await boot();
+});
+after(async () => {
+  await t?.stop();
+});
+
+const topicsOf = (b) => b.sections.flatMap((s) => s.topics);
+
+test("darsliklar: har dars alohida mavzu, har savolda 2–3 ta har xil variant, hamma matn ikki tilda", () => {
+  const ids = new Set();
+  const topicIds = new Set();
+  for (const b of BOOKS) {
+    assert.ok(b.title.uz && b.title.ru, b.id);
+    for (const s of b.sections) {
+      assert.ok(s.title.uz && s.title.ru, `${b.id}/${s.id}`);
+      for (const tp of s.topics) {
+        assert.ok(!topicIds.has(tp.id), tp.id);
+        topicIds.add(tp.id);
+        assert.ok(tp.title.uz && tp.title.ru, tp.id);
+        assert.ok(tp.questions.length >= 3, `${tp.id}: kamida 3 ta savol`);
+        if (tp.review) continue;
+        for (const q of tp.questions) {
+          assert.ok(q.prompt.uz && q.prompt.ru && q.explanation.uz && q.explanation.ru, q.id);
+          const n = q.options.length;
+          assert.ok(n >= 2 && n <= 3, `${q.id}: 2–3 ta katta javob`);
+          assert.ok(q.answer >= 0 && q.answer < n, q.id);
+          assert.ok(q.options.every((o) => o.uz && o.ru), q.id);
+          assert.equal(new Set(q.options.map((o) => o.uz)).size, n, `${q.id} (uz)`);
+          assert.equal(new Set(q.options.map((o) => o.ru)).size, n, `${q.id} (ru)`);
+          assert.ok(!ids.has(q.id), q.id);
+          ids.add(q.id);
+        }
+      }
+    }
+  }
+  assert.ok(ids.size >= 500);
+  assert.ok(topicIds.size >= 150);
+});
+
+test("1-sinf mini-o‘yinlari: harf va o‘qish darslari turiga qarab, savollar qisqa", () => {
+  const all = BOOKS.flatMap((b) => topicsOf(b).filter((x) => !x.review).map((x) => ({ ...x, book: b.id })));
+  const kinds = (id) => new Set(all.find((x) => x.id === id).questions.map((q) => q.kind));
+  assert.deepEqual([...kinds("alifbe-1.m")].sort(), ["case", "missing", "sound", "syllables"]);
+  assert.ok(kinds("oqish-1-1.olkamda-qish").has("yesno") && kinds("oqish-1-1.olkamda-qish").has("riddle") && kinds("oqish-1-1.olkamda-qish").has("meaning"));
+  for (const tp of all.filter((x) => x.book !== "ona-tili-1-1" && x.book !== "ona-tili-1-2" && x.questions[0].kind !== "choice"))
+    for (const q of tp.questions)
+      for (const lang of ["uz", "ru"]) {
+        const words = q.prompt[lang].split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length;
+        assert.ok(words >= 4 && words <= 11, `${q.id} [${lang}]: ${q.prompt[lang]}`);
+      }
+});
+
+test("darsliklar API: ro‘yxat, dars bo‘yicha mashq (javobsiz, ikki tilda), serverda tekshirish", async () => {
+  const { token } = await t.signup("books");
+  assert.equal((await t.call("GET", "/api/books")).status, 401, "kirishsiz yopiq");
+
+  const list = (await t.call("GET", "/api/books", { token })).body.books;
+  assert.deepEqual(list.map((b) => b.id), ["alifbe-1", "ona-tili-1-1", "ona-tili-1-2", "oqish-1-1", "oqish-1-2"]);
+  assert.equal(list[3].title.ru, "Литературное чтение");
+
+  const quiz = (await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).body;
+  assert.equal(quiz.topic.title.uz, "Kulib keldi Navro‘zim");
+  assert.equal(quiz.questions.length, topicsOf(BOOKS[3]).find((x) => x.id === "oqish-1-1.navroz").questions.length);
+  assert.ok(quiz.questions.every((q) => !("correctIndex" in q) && !("answer" in q) && q.options.length <= 3 && q.prompt.ru && q.options.every((o) => o.ru)));
+  const yesno = quiz.questions.find((x) => x.kind === "yesno");
+  assert.deepEqual(yesno.options.map((o) => o.uz), ["Ha", "Yo‘q"], "Ha / Yo‘q joyida qoladi");
+
+  const q = quiz.questions[0];
+  const results = [];
+  for (let answer = 0; answer < q.options.length; answer++) {
+    const r = await t.call("POST", "/api/books/answer", { token, body: { quizId: quiz.quizId, questionId: q.id, answer } });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.explanation.uz && r.body.explanation.ru);
+    results.push(r.body.correct);
+  }
+  assert.equal(results.filter(Boolean).length, 1, "faqat bitta variant to‘g‘ri");
+
+  const review = (await t.call("GET", "/api/books/topics/oqish-1-1.qish-takror/quiz", { token })).body;
+  assert.equal(review.questions.length, 10, "takrorlash darsi bo‘lim savollaridan 10 tasini oladi");
+  assert.ok(review.questions.every((x) => x.id.startsWith("oqish-1-1.")));
+
+  assert.equal((await t.call("GET", "/api/books/topics/oqish-1-1.yoq/quiz", { token })).status, 404);
+  assert.equal((await t.call("POST", "/api/books/answer", { token, body: { quizId: quiz.quizId, questionId: q.id, answer: 9 } })).status, 400);
+});
+
+test("darsliklar qidiruvi: fan bo‘yicha, so‘z boshidan, ruscha ham; mashq qidirilgan so‘zga qaratiladi", async () => {
+  const { token } = await t.signup("books-search");
+  const search = async (qs) => (await t.call("GET", `/api/books/search?${qs}`, { token })).body.topics;
+
+  const all = await search("subject=reading");
+  assert.ok(all.length >= 50 && all.every((x) => x.bookId.startsWith("oqish")));
+  assert.ok((await search("book=alifbe-1")).every((x) => x.bookId === "alifbe-1"));
+
+  const qish = await search(`subject=reading&q=${encodeURIComponent("qish")}`);
+  assert.ok(qish[0].titleHit && !qish[0].review, "dars birinchi, takrorlash keyin");
+  assert.ok(qish.some((x) => x.topicId === "oqish-1-1.olkamda-qish"));
+  assert.ok(!qish.some((x) => x.topicId === "oqish-1-1.oqishni-bilsang"), "«o‘qish» «qish» deb topilmaydi");
+
+  const ru = await search(`subject=reading&q=${encodeURIComponent("зима")}`);
+  assert.ok(ru.length > 0 && ru[0].titleHit, "ruscha nom bo‘yicha ham topiladi");
+
+  assert.deepEqual(await search("q=zzzqqq"), []);
+  assert.equal((await search("subject=mathematics")).length, 0);
+  assert.equal((await t.call("GET", "/api/books/search?subject=nope", { token })).status, 400);
+
+  const nav = (await search(`subject=reading&q=${encodeURIComponent("Navro'z")}`))[0];
+  assert.equal(nav.topicId, "oqish-1-1.navroz", "apostrof turi farq qilmaydi");
+
+  const focused = (await t.call("GET", `/api/books/topics/oqish-1-1.jonajon-yurtim/quiz?q=${encodeURIComponent("Samarqand")}`, { token })).body;
+  assert.equal(focused.focus, "Samarqand");
+  assert.ok(focused.questions.length >= 1 && focused.questions.length < 6);
+});
