@@ -97,9 +97,9 @@ export async function switchGrade(child, grade) {
     const subjects = subjectsForGrade(grade);
     const subject = subjects.find((s) => ready.has(s)) ?? subjects[0] ?? null;
     const { rows } = await c.query(
-      `INSERT INTO children (parent_id, person_id, name, grade, subject, mascot, locale, sound_enabled, voice_autoplay, timezone, daily_goal)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-      [cur.parent_id, cur.person_id, cur.name, grade, subject, cur.mascot, cur.locale, cur.sound_enabled, cur.voice_autoplay, cur.timezone, cur.daily_goal],
+      `INSERT INTO children (parent_id, person_id, name, grade, subject, mascot, gender, locale, sound_enabled, voice_autoplay, timezone, daily_goal)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+      [cur.parent_id, cur.person_id, cur.name, grade, subject, cur.mascot, cur.gender, cur.locale, cur.sound_enabled, cur.voice_autoplay, cur.timezone, cur.daily_goal],
     );
     return rows[0].id;
   });
@@ -118,7 +118,9 @@ export async function createChild(userId, { name, grade, mascot }) {
   });
 }
 
-export async function updateChild(childId, { name, mascot, grade, subject, locale, soundEnabled, voiceAutoplay, timezone }) {
+export async function updateChild(childId, { name, mascot, gender, grade, subject, locale, soundEnabled, voiceAutoplay, timezone }) {
+  // Jins — o‘quvchining o‘ziga tegishli: uning barcha sinf profillarida bir xil bo‘ladi.
+  if (gender) await pool.query("UPDATE children SET gender = $2, updated_at = now() WHERE person_id = (SELECT person_id FROM children WHERE id = $1)", [childId, gender]);
   const { rows } = await pool.query(
     `UPDATE children SET
        name = COALESCE($2, name), mascot = COALESCE($3, mascot), grade = COALESCE($4, grade), subject = COALESCE($5, subject),
@@ -137,7 +139,7 @@ export function publicUser(user, child) {
     id: user.id,
     name: child.name,
     email: user.email,
-    profile: { mascot: child.mascot, grade: child.grade, subject: child.subject },
+    profile: { mascot: child.mascot, gender: child.gender ?? null, grade: child.grade, subject: child.subject },
     createdAt: user.created_at.toISOString(),
     child: {
       id: child.id,

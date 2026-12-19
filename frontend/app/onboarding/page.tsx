@@ -9,12 +9,13 @@ import { Alert, Button, Ico, Logo, PageLoader, ThemeToggle } from "@/components/
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { MascotView } from "@/components/MascotView";
-import { CHARACTERS, CHARACTER_BY_ID, GRADES, type Grade, type MascotId, type Subject } from "@/lib/data";
+import { CHARACTER_BY_ID, GRADES, charactersFor, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { useAuth, useRequireUser } from "@/lib/auth";
-import { api, type HeroInfo } from "@/lib/api";
+import { api, type Gender, type HeroInfo } from "@/lib/api";
+import { KidFace } from "@/components/KidFace";
 import { useCurriculum } from "@/lib/curriculum";
 
-type Step = "character" | "welcome" | "grade" | "subject";
+type Step = "gender" | "character" | "welcome" | "grade" | "subject";
 
 export default function Onboarding() {
   const t = useT();
@@ -23,6 +24,7 @@ export default function Onboarding() {
   const router = useRouter();
   const curriculum = useCurriculum();
   const [step, setStep] = useState<Step | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
   const [mascot, setMascot] = useState<MascotId | null>(null);
   const [heroes, setHeroes] = useState<Map<string, HeroInfo>>(new Map());
   const [grade, setGrade] = useState<Grade | null>(null);
@@ -41,12 +43,13 @@ export default function Onboarding() {
     const p = user.profile;
     // Profil yuklangandan keyin bir martalik boshlang'ich qiymatlar.
     /* eslint-disable react-hooks/set-state-in-effect */
+    setGender(p.gender);
     setMascot(p.mascot);
     setGrade(p.grade);
     setSubject(p.subject);
     const wanted = new URLSearchParams(window.location.search).get("step") as Step | null;
-    const first: Step = !p.mascot ? "character" : !p.grade ? "grade" : "subject";
-    setStep(wanted && ["character", "grade", "subject"].includes(wanted) ? wanted : first);
+    const first: Step = !p.gender ? "gender" : !p.mascot ? "character" : !p.grade ? "grade" : "subject";
+    setStep(wanted && ["gender", "character", "grade", "subject"].includes(wanted) && p.gender ? wanted : first);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [user, step]);
 
@@ -66,8 +69,10 @@ export default function Onboarding() {
     }
   }
 
-  const labels = ["Qahramon", "Sinf", "Fan"];
-  const stepIndex = { character: 0, welcome: 0, grade: 1, subject: 2 }[step];
+  const labels = ["Men", "Qahramon", "Sinf", "Fan"];
+  const stepIndex = { gender: 0, character: 1, welcome: 1, grade: 2, subject: 3 }[step];
+  const p = user.profile;
+  const afterGender: Step | "done" = !p.mascot ? "character" : !p.grade ? "grade" : !p.subject ? "subject" : "done";
   const gradeIds = curriculum.grades();
   const subjectList = curriculum.subjects(grade);
 
@@ -110,13 +115,41 @@ export default function Onboarding() {
         )}
         <AnimatePresence mode="wait">
           <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25 }}>
+            {step === "gender" && (
+              <section className="mx-auto max-w-3xl">
+                <h1 className="mb-6 text-center text-3xl font-black text-blue-950">{t("Sen o‘g‘il bolamisan yoki qiz bola?")}</h1>
+                <div className="grid grid-cols-2 gap-4 sm:gap-6" role="radiogroup" aria-label={t("Jins")}>
+                  {([["boy", "O‘g‘il bola"], ["girl", "Qiz bola"]] as const).map(([g, title]) => (
+                    <motion.button
+                      key={g}
+                      type="button"
+                      role="radio"
+                      aria-checked={gender === g}
+                      onClick={() => setGender(g)}
+                      whileHover={{ y: -6 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`relative flex flex-col items-center gap-3 rounded-3xl bg-white p-5 ring-2 transition sm:p-8 ${gender === g ? "ring-blue-500 shadow-[0_8px_0_var(--color-blue-200)]" : "ring-blue-100 hover:ring-blue-300"}`}
+                    >
+                      {gender === g && <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-white"><Check aria-hidden className="size-4" strokeWidth={3} /></span>}
+                      <KidFace gender={g} size={140} />
+                      <span className="text-2xl font-black text-blue-950">{t(title)}</span>
+                    </motion.button>
+                  ))}
+                </div>
+                <div className="mt-8 flex justify-center">
+                  <Button disabled={!gender} loading={busy} onClick={() => gender && save({ gender }, afterGender)}>
+                    {t("Davom etish →")}
+                  </Button>
+                </div>
+              </section>
+            )}
             {step === "character" && (
               <section>
                 <h1 className="text-center text-3xl font-black text-blue-950">{t("Keling, do‘stingizni tanlaymiz!")}</h1>
                 <p className="mb-6 text-center text-slate-500">{t("U senga darslarda hamroh bo‘ladi")}</p>
                 <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5" role="radiogroup" aria-label={t("Qahramonlar")}>
-                    {CHARACTERS.map((c, i) => (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4" role="radiogroup" aria-label={t("Qahramonlar")}>
+                    {charactersFor(gender ?? user.profile.gender).map((c, i) => (
                       <motion.button
                         key={c.id}
                         role="radio"

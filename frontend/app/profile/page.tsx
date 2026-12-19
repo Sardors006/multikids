@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { Lock, LockOpen, Monitor, Moon, Sun, Volume2 } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Field, Ico, PageLoader } from "@/components/ui";
 import { MascotAvatar } from "@/components/MascotAvatar";
-import { CHARACTERS, GRADES, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
+import { GRADES, charactersFor, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { useCurriculum } from "@/lib/curriculum";
 import { useAuth, useRequireUser } from "@/lib/auth";
-import { api, ApiError, childStore, parentStore, type HeroInfo } from "@/lib/api";
+import { api, ApiError, childStore, parentStore, type Gender, type HeroInfo } from "@/lib/api";
+import { KidFace } from "@/components/KidFace";
 import Link from "next/link";
 import { InstallApp } from "@/components/InstallApp";
 import { readAppearance, saveAppearance, type FontSize, type Theme } from "@/lib/appearance";
@@ -157,6 +158,7 @@ function ProfileForm() {
   const { user, updateProfile } = useAuth();
   const [name, setName] = useState(user!.name);
   const [mascot, setMascot] = useState<MascotId | null>(user!.profile.mascot);
+  const [gender, setGender] = useState<Gender | null>(user!.profile.gender);
   const grade = user!.profile.grade!;
   const [subject, setSubject] = useState<Subject>(user!.profile.subject!);
   const curriculum = useCurriculum();
@@ -182,8 +184,8 @@ function ProfileForm() {
     setBusy(true);
     setMsg(null);
     try {
-      await updateProfile({ name: name.trim(), ...(mascot ? { mascot } : {}), subject, soundEnabled: sound });
-      setMsg({ tone: "info", text: t("✓ O‘zgarishlar saqlandi!") });
+      await updateProfile({ name: name.trim(), ...(mascot ? { mascot } : {}), ...(gender ? { gender } : {}), subject, soundEnabled: sound });
+      setMsg({ tone: "info", text: t("O‘zgarishlar saqlandi!") });
     } catch (e) {
       setMsg({ tone: "error", text: e instanceof Error ? e.message : t("Saqlab bo‘lmadi") });
     } finally {
@@ -204,7 +206,7 @@ function ProfileForm() {
           <div>
             <p className="mb-2 text-sm font-bold text-slate-700">{t("Qahramon")}</p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {CHARACTERS.map((c) => (
+              {charactersFor(gender, user!.profile.mascot).map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setMascot(c.id)}
@@ -216,6 +218,23 @@ function ProfileForm() {
                   <MascotAvatar character={c} size={60} />
                   <span className="text-xs font-bold">{t(c.name)}</span>
                   {heroes.size > 0 && !heroes.get(c.id)?.unlocked && user!.profile.mascot !== c.id && <span className="text-[10px] font-bold text-amber-700"><Ico icon={Lock} /> {t("yopiq")}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-bold text-slate-700">{t("Jins")}</p>
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={t("Jins")}>
+              {([["boy", "O‘g‘il bola"], ["girl", "Qiz bola"]] as const).map(([g, label]) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="radio"
+                  aria-checked={gender === g}
+                  onClick={() => setGender(g)}
+                  className={`flex items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-4 font-bold ring-2 transition ${gender === g ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-slate-700 ring-blue-100 hover:ring-blue-300"}`}
+                >
+                  <KidFace gender={g} size={40} /> {t(label)}
                 </button>
               ))}
             </div>

@@ -62,7 +62,7 @@ test("darsliklar API: ro‘yxat, dars bo‘yicha mashq (javobsiz, ikki tilda), s
   assert.equal((await t.call("GET", "/api/books")).status, 401, "kirishsiz yopiq");
 
   const list = (await t.call("GET", "/api/books", { token })).body.books;
-  assert.deepEqual(list.map((b) => b.id), ["alifbe-1", "ona-tili-1-1", "ona-tili-1-2", "oqish-1-1", "oqish-1-2"]);
+  assert.deepEqual(list.map((b) => b.id), ["alifbe-1", "ona-tili-1-1", "ona-tili-1-2", "oqish-1-1", "oqish-1-2", "matematika-1-1", "matematika-1-2", "tabiiy-fanlar-1-1", "tabiiy-fanlar-1-2", "ingliz-tili-1"]);
   assert.equal(list[3].title.ru, "Литературное чтение");
 
   const quiz = (await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).body;
@@ -107,7 +107,9 @@ test("darsliklar qidiruvi: fan bo‘yicha, so‘z boshidan, ruscha ham; mashq qi
   assert.ok(ru.length > 0 && ru[0].titleHit, "ruscha nom bo‘yicha ham topiladi");
 
   assert.deepEqual(await search("q=zzzqqq"), []);
-  assert.equal((await search("subject=mathematics")).length, 0);
+  assert.equal((await search("subject=mathematics")).length, 84, "matematika: 74 dars + 10 takrorlash");
+  assert.equal((await search("subject=english")).length, 56, "ingliz tili: 42 dars + 14 takrorlash");
+  assert.equal((await search("subject=russian")).length, 0, "1-sinfda rus tili yo‘q");
   assert.equal((await t.call("GET", "/api/books/search?subject=nope", { token })).status, 400);
 
   const nav = (await search(`subject=reading&q=${encodeURIComponent("Navro'z")}`))[0];
@@ -116,4 +118,39 @@ test("darsliklar qidiruvi: fan bo‘yicha, so‘z boshidan, ruscha ham; mashq qi
   const focused = (await t.call("GET", `/api/books/topics/oqish-1-1.jonajon-yurtim/quiz?q=${encodeURIComponent("Samarqand")}`, { token })).body;
   assert.equal(focused.focus, "Samarqand");
   assert.ok(focused.questions.length >= 1 && focused.questions.length < 6);
+});
+
+test("darsliklar faqat o‘quvchining sinfi uchun: 2-sinfda hozircha yopiq", async () => {
+  const { token } = await t.signup("books-grade2", { grade: 2, subject: "mathematics", mascot: "kitobdost" });
+  assert.deepEqual((await t.call("GET", "/api/books", { token })).body.books, [], "2-sinf uchun darslik yo‘q");
+  assert.deepEqual((await t.call("GET", "/api/books/search?subject=reading&q=qish", { token })).body.topics, []);
+  assert.equal((await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).status, 403, "1-sinf darsligi yopiq");
+});
+
+test("1-sinf matematika va tabiiy fanlar: hisob o‘yinlari to‘g‘ri, rasmlar bilan sanash", async () => {
+  const math = BOOKS.filter((b) => b.subject === "mathematics").flatMap((b) => topicsOf(b).filter((x) => !x.review));
+  assert.equal(math.length, 74, "74 ta matematika darsi");
+  for (const tp of math)
+    for (const q of tp.questions) {
+      if (q.counts) assert.ok(q.counts.every((c) => c.emoji && c.n >= 1 && c.n <= 10), q.id);
+      const expr = q.display?.match(/^(\d+) ([+−]) (\d+) = \?$/);
+      if (expr) {
+        const v = expr[2] === "+" ? +expr[1] + +expr[3] : +expr[1] - +expr[3];
+        assert.equal(q.options[q.answer].uz, String(v), q.id);
+      }
+    }
+  const science = BOOKS.filter((b) => b.subject === "natural-science").flatMap((b) => topicsOf(b).filter((x) => !x.review));
+  assert.equal(science.length, 28, "28 ta tabiiy fanlar darsi");
+  for (const tp of science) assert.deepEqual([...new Set(tp.questions.map((q) => q.kind))].sort(), ["choice", "riddle", "yesno"], tp.id);
+
+  const english = topicsOf(BOOKS.find((b) => b.id === "ingliz-tili-1")).filter((x) => !x.review);
+  assert.equal(english.length, 42, "42 ta ingliz tili darsi");
+  for (const tp of english) {
+    assert.deepEqual([...new Set(tp.questions.map((q) => q.kind))].sort(), ["choice", "meaning", "yesno"], tp.id);
+    assert.ok(tp.questions[0].picture || tp.questions[0].display, `${tp.id}: rasm yoki son bilan`);
+  }
+
+  const { token } = await t.signup("books-math");
+  const quiz = (await t.call("GET", "/api/books/topics/matematika-1-1.sanoq/quiz", { token })).body;
+  assert.ok(quiz.questions.some((q) => q.counts?.length > 0), "sanash savolida rasmlar soni keladi");
 });

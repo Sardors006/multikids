@@ -12,9 +12,14 @@ import oqish1 from "./oqish-1-1.js";
 import oqish2 from "./oqish-1-2.js";
 import onaTili1 from "./ona-tili-1-1.js";
 import onaTili2 from "./ona-tili-1-2.js";
+import matem1 from "./matematika-1-1.js";
+import matem2 from "./matematika-1-2.js";
+import tabiiy1 from "./tabiiy-fanlar-1-1.js";
+import tabiiy2 from "./tabiiy-fanlar-1-2.js";
+import ingliz1 from "./ingliz-tili-1.js";
 
 export const BOOK_QUIZ_LENGTH = 10;
-const RAW = [alifbe, onaTili1, onaTili2, oqish1, oqish2];
+const RAW = [alifbe, onaTili1, onaTili2, oqish1, oqish2, matem1, matem2, tabiiy1, tabiiy2, ingliz1];
 
 /** Matnni { uz, ru } ko‘rinishiga keltiradi. */
 const bi = (v) => (typeof v === "string" ? { uz: v, ru: v } : { uz: v.uz, ru: v.ru ?? v.uz });
@@ -107,11 +112,11 @@ const matching = (questions, ws) => (ws.length ? questions.filter((q) => hasWord
  * Fan (va ixtiyoriy darslik) bo‘yicha mavzular. `q` berilsa — nomi yoki savollarida shu so‘zlar (o‘zbekcha yoki ruscha)
  * uchragan mavzular, nomi mos kelganlari birinchi. `matches` — so‘z uchragan savollar soni.
  */
-export function searchTopics({ subject, book, q = "" }) {
+export function searchTopics({ subject, book, grade, q = "" }) {
   const ws = words(q);
   const out = [];
   for (const b of BOOKS) {
-    if ((subject && b.subject !== subject) || (book && b.id !== book)) continue;
+    if ((subject && b.subject !== subject) || (book && b.id !== book) || (grade != null && b.grade !== grade)) continue;
     for (const s of b.sections) {
       for (const tp of s.topics) {
         const titleHit = titleHits(s, tp, ws);
@@ -128,9 +133,11 @@ export function searchTopics({ subject, book, q = "" }) {
 }
 
 /** Mavzudan tasodifiy savollar (javobsiz, ikki tilda). `q` berilsa — faqat shu so‘z uchragan savollar (topilmasa — butun mavzu). */
-export function startBookQuiz(topicId, { q = "", length = BOOK_QUIZ_LENGTH } = {}) {
+export function startBookQuiz(topicId, { q = "", grade, length = BOOK_QUIZ_LENGTH } = {}) {
   const found = TOPIC_BY_ID.get(topicId);
   if (!found) throw new ApiError(404, "Darslik mavzusi topilmadi");
+  // Boshqa sinf darsligi — bu o‘quvchi uchun yopiq
+  if (grade != null && found.book.grade !== grade) throw new ApiError(403, "Bu darslik sizning sinfingiz uchun emas");
   const { book, section, topic } = found;
   const ws = words(q);
   const focused = ws.length && !titleHits(section, topic, ws) && !topic.review ? matching(topic.questions, ws) : [];
@@ -145,7 +152,7 @@ export function startBookQuiz(topicId, { q = "", length = BOOK_QUIZ_LENGTH } = {
     section: section.title,
     topic: { id: topic.id, title: topic.title, lesson: topic.lesson, review: topic.review },
     focus: focused.length ? q : null,
-    questions: picked.map((x) => ({ id: x.id, kind: x.kind, prompt: x.prompt, picture: x.picture ?? null, display: x.display ?? null, options: arrange(quizId, x).options })),
+    questions: picked.map((x) => ({ id: x.id, kind: x.kind, prompt: x.prompt, picture: x.picture ?? null, display: x.display ?? null, counts: x.counts ?? null, op: x.op ?? null, options: arrange(quizId, x).options })),
   };
 }
 

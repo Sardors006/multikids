@@ -20,7 +20,7 @@ export async function boot() {
     return { status: res.status, body: await res.json().catch(() => ({})) };
   }
 
-  async function signup(prefix = "user", profile = { grade: 1, subject: "mathematics", mascot: "pandacha" }) {
+  async function signup(prefix = "user", profile = { grade: 1, subject: "mathematics", mascot: "kitobdost" }) {
     const email = `${prefix}${++n}@example.com`;
     const r = await call("POST", "/api/auth/register", { body: { name: "Ali", email, password: "secret123", consent: true } });
     assert.equal(r.status, 201, JSON.stringify(r.body));

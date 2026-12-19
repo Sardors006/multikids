@@ -34,7 +34,7 @@ async function signup(prefix = "user") {
   const r = await call("POST", "/api/auth/register", { body: { name: "Ali", email, password: "secret123", consent: true } });
   assert.equal(r.status, 201);
   const token = r.body.token;
-  await call("PATCH", "/api/me", { token, body: { grade: 1, subject: "mathematics", mascot: "pandacha" } });
+  await call("PATCH", "/api/me", { token, body: { grade: 1, subject: "mathematics", mascot: "kitobdost" } });
   return { token, email, user: r.body.user };
 }
 

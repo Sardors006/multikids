@@ -5,7 +5,22 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Ban,
   BadgeCheck,
+  BedDouble,
   Bird,
+  Bus,
+  CalendarDays,
+  CloudLightning,
+  CookingPot,
+  Dumbbell,
+  HeartPulse,
+  Leaf,
+  Salad,
+  ShieldCheck,
+  ShowerHead,
+  Smartphone,
+  TrafficCone,
+  Trees,
+  Wheat,
   BookOpen,
   Box,
   Brain,
@@ -59,6 +74,26 @@ import {
   Volume2,
   WandSparkles,
   Apple,
+  Smile,
+  MapPin,
+  PenLine,
+  Cake,
+  CircleHelp,
+  Baby,
+  Users,
+  Mouse,
+  Volleyball,
+  Ear,
+  Bot,
+  ThermometerSun,
+  CloudSun,
+  MountainSnow,
+  Wind,
+  Tractor,
+  Carrot,
+  Store,
+  Pencil,
+  Gamepad2,
   type LucideIcon,
 } from "lucide-react";
 import type { Subject } from "@/lib/data";
@@ -119,6 +154,62 @@ export type LessonVisual = { kind: "letter"; value: string } | { kind: "math"; v
 
 /** Kalit so‘z (o‘zbekcha nomda) → mavzuga mos ikonka. Tartib muhim: aniqroq so‘zlar oldinda. */
 const ICONS: [RegExp, LucideIcon, Tone][] = [
+  // Ingliz tili (darslar nomi inglizcha)
+  [/^hello\. my name/, Hand, "amber"],
+  [/^how are you/, Smile, "amber"],
+  [/where are you from/, MapPin, "rose"],
+  [/^it's a pen/, PenLine, "sky"],
+  [/how old are you/, Cake, "rose"],
+  [/what's this/, CircleHelp, "violet"],
+  [/my mother/, Users, "rose"],
+  [/i have a sister/, Baby, "rose"],
+  [/sister is little/, Mouse, "violet"],
+  [/i'm a boy/, UserRound, "sky"],
+  [/i have a friend/, Handshake, "emerald"],
+  [/he's seven/, Cake, "amber"],
+  [/i have a ball/, Volleyball, "orange"],
+  [/it's purple/, Palette, "violet"],
+  [/i like it/, Heart, "rose"],
+  [/touch your nose/, Ear, "amber"],
+  [/left hand/, Hand, "sky"],
+  [/robot, jump/, Bot, "teal"],
+  [/winter is white|colour is winter/, Snowflake, "sky"],
+  [/it's warm/, ThermometerSun, "orange"],
+  [/what's the weather/, CloudSun, "sky"],
+  [/i can ski/, MountainSnow, "sky"],
+  [/fly a kite/, Wind, "teal"],
+  [/i have a horse|on the farm/, Tractor, "amber"],
+  [/has a sheep/, PawPrint, "amber"],
+  [/i'm a tiger|in the zoo/, PawPrint, "orange"],
+  [/two wings/, Bird, "sky"],
+  [/carrot|cucumber|pumpkins/, Carrot, "orange"],
+  [/i like apples|is it a fruit/, Apple, "rose"],
+  [/at the market/, Store, "emerald"],
+  [/draw a cat/, Pencil, "violet"],
+  [/i can count/, Hash, "sky"],
+  [/we can play/, Gamepad2, "emerald"],
+  [/magic wand|magic watermelon/, WandSparkles, "violet"],
+  [/little mook/, Crown, "amber"],
+  // Tabiiy fanlar
+  [/maktabga yo‘l|ko‘chada/, TrafficCone, "orange"],
+  [/o‘zim haqimda/, UserRound, "sky"],
+  [/sinfda/, School, "orange"],
+  [/o‘simlik/, Sprout, "emerald"],
+  [/o‘rmon|o‘tloq/, Trees, "emerald"],
+  [/kuzda|kuz/, Leaf, "orange"],
+  [/yil fasllari/, CalendarDays, "violet"],
+  [/tabiat hodisalari/, CloudLightning, "sky"],
+  [/idish/, CookingPot, "teal"],
+  [/^non/, Wheat, "amber"],
+  [/xavfsiz uy/, ShieldCheck, "emerald"],
+  [/transport/, Bus, "amber"],
+  [/telefon/, Smartphone, "sky"],
+  [/gigiyena/, ShowerHead, "sky"],
+  [/taomlar/, Salad, "emerald"],
+  [/uyqu/, BedDouble, "violet"],
+  [/sport/, Dumbbell, "orange"],
+  [/sog‘liq/, HeartPulse, "rose"],
+  [/uyda/, House, "orange"],
   [/navro‘z|sumalak/, Flower2, "rose"],
   [/meva/, Apple, "rose"],
   [/qush/, Bird, "sky"],
@@ -183,14 +274,47 @@ const SUBJECT_ICON: Record<Subject, LucideIcon> = {
 
 const MATH_SIGNS = ["1+2", "5", "△", "×", "10", "−", "○", "="];
 
+/** Matematika darsi nomidagi kalit so‘z → karta markazidagi belgi. */
+const MATH_WORDS: [RegExp, string][] = [
+  [/noma’lum/, "□"],
+  [/qavs/, "( )"],
+  [/ayirish hadlari/, "a−b"],
+  [/hadlari/, "a+b"],
+  [/o‘rin almashtirish/, "a+b"],
+  [/bog‘l/, "+ −"],
+  [/guruhlash/, "(+)"],
+  [/ayirish/, "−"],
+  [/qo‘shish/, "+"],
+  [/taqqoslash/, "<>"],
+  [/shakl/, "△"],
+  [/chiziq|kesma|nuqta/, "•—•"],
+  [/juft va toq/, "2 3"],
+  [/natural/, "1 2 3"],
+  [/yaxlit/, "10"],
+  [/ifoda/, "3+4"],
+  [/masala/, "?"],
+  [/sanog‘i|sanoq/, "1 2 3"],
+  [/guruh/, "○○○"],
+  [/o‘xshashlik/, "="],
+  [/joylashish/, "↑↓"],
+  [/ketma-ketlik/, "1→2"],
+  [/xossalari/, "◯△"],
+];
+
 /** Mavzu nomidan (o‘zbekcha) karta markazidagi belgini topadi. */
 export function lessonVisual(subject: Subject, titleUz: string, lesson = 0): LessonVisual {
   const title = titleUz.trim();
   const low = title.toLowerCase();
 
   if (subject === "mathematics") {
-    const sign = title.match(/\d+\s*[+\-−×:=]\s*\d+|\d+|[+\-−×:=△○□]/);
-    return { kind: "math", value: sign ? sign[0].replace(/\s+/g, "") : MATH_SIGNS[lesson % MATH_SIGNS.length] };
+    const range = title.match(/(\d+) dan (\d+) gacha/);
+    if (range) return { kind: "math", value: `${range[1]}–${range[2]}` };
+    const pair = title.match(/^(\d+) va (\d+) sonlari/);
+    if (pair) return { kind: "math", value: `${pair[1]} ${pair[2]}` };
+    const word = MATH_WORDS.find(([re]) => re.test(low));
+    if (word) return { kind: "math", value: word[1] };
+    const digit = title.match(/\d+/);
+    return { kind: "math", value: digit ? digit[0] : MATH_SIGNS[lesson % MATH_SIGNS.length] };
   }
 
   if (subject === "native-language") {

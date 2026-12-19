@@ -139,7 +139,7 @@ function Manage({ kids, onChanged, onLocked }: { kids: Kid[]; onChanged: () => v
           run("add", async () => {
             await api("/api/children", { method: "POST", body: { name: String(fd.get("name") ?? "").trim(), grade: Number(fd.get("grade")) || undefined } });
             form.reset();
-            setMsg({ tone: "info", text: t("✓ Bola profili qo‘shildi") });
+            setMsg({ tone: "info", text: t("Bola profili qo‘shildi") });
             onChanged();
           });
         }}
@@ -176,7 +176,7 @@ function Manage({ kids, onChanged, onLocked }: { kids: Kid[]; onChanged: () => v
           run("pin", async () => {
             await api("/api/parent/pin", { method: "POST", body: { pin: String(fd.get("pin") ?? ""), password: String(fd.get("password") ?? "") } });
             form.reset();
-            setMsg({ tone: "info", text: t("✓ PIN-kod almashtirildi") });
+            setMsg({ tone: "info", text: t("PIN-kod almashtirildi") });
           });
         }}
       >
@@ -200,7 +200,7 @@ function Manage({ kids, onChanged, onLocked }: { kids: Kid[]; onChanged: () => v
             run("delkid", async () => {
               await api(`/api/parent/children/${id}`, { method: "DELETE", body: { confirmName: String(fd.get("confirmName") ?? "") } });
               if (childStore.get() === id) childStore.set(null);
-              setMsg({ tone: "info", text: t("✓ Profil va uning barcha ma’lumotlari o‘chirildi") });
+              setMsg({ tone: "info", text: t("Profil va uning barcha ma’lumotlari o‘chirildi") });
               onChanged();
             });
           }}

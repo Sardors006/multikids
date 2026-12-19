@@ -6,9 +6,17 @@
 import { writeFileSync } from "node:fs";
 import { LETTERS, LOOKALIKE } from "./book-games/letters.js";
 import { READING } from "./book-games/reading.js";
+import { SCIENCE } from "./book-games/science.js";
+import { mathGames } from "./book-games/math.js";
+import { ENGLISH_UNITS } from "./book-games/english.js";
+import ingliz1 from "../src/books/ingliz-tili-1.js";
 import alifbe from "../src/books/alifbe-1.js";
 import oqish1 from "../src/books/oqish-1-1.js";
 import oqish2 from "../src/books/oqish-1-2.js";
+import matem1 from "../src/books/matematika-1-1.js";
+import matem2 from "../src/books/matematika-1-2.js";
+import tabiiy1 from "../src/books/tabiiy-fanlar-1-1.js";
+import tabiiy2 from "../src/books/tabiiy-fanlar-1-2.js";
 
 const OUT = new URL("../src/books/games.json", import.meta.url);
 const L = (uz, ru) => ({ uz, ru });
@@ -133,7 +141,7 @@ function readingGames(src, rawTopic) {
       kind: "riddle",
       prompt: L(uz, ru),
       options: [{ uz: aUz, ru: aRu, emoji }, ...wrong.map(([e, wUz, wRu]) => ({ uz: wUz, ru: wRu, emoji: e }))],
-      explanation: L(`Javob: ${aUz} ${emoji}`, `Ответ: ${aRu} ${emoji}`),
+      explanation: L(`Javob: ${aUz}.`, `Ответ: ${aRu}.`),
     });
   }
   const meaning = meaningGame(rawTopic);
@@ -144,7 +152,7 @@ function readingGames(src, rawTopic) {
 
 // --- Yig‘ish ---
 const rawTopics = new Map();
-for (const b of [alifbe, oqish1, oqish2]) for (const s of b.sections) for (const tp of s.topics) rawTopics.set(`${b.id}.${tp.id}`, tp);
+for (const b of [alifbe, oqish1, oqish2, matem1, matem2, tabiiy1, tabiiy2, ingliz1]) for (const s of b.sections) for (const tp of s.topics) rawTopics.set(`${b.id}.${tp.id}`, tp);
 
 const games = {};
 LETTERS.forEach((x, i) => (games[`alifbe-1.${x.topic}`] = letterGames(x, i)));
@@ -153,6 +161,57 @@ for (const [id, src] of Object.entries(READING)) {
   if (!raw) throw new Error(`Noma’lum mavzu: ${id}`);
   games[id] = readingGames(src, raw);
 }
+// Tabiiy fanlar: «Ha / Yo‘q», topishmoq, savol, yana «Ha / Yo‘q»
+for (const [id, src] of Object.entries(SCIENCE)) {
+  if (!rawTopics.has(id)) throw new Error(`Noma’lum mavzu: ${id}`);
+  const [yn1, yn2] = readingGames({ yn: src.yn }, {}).filter((g) => g.kind === "yesno");
+  const [riddle] = readingGames({ riddle: src.riddle }, {});
+  const [uz, ru, right, wrong, eUz, eRu] = src.choice;
+  const opt = ([u, r, emoji]) => ({ uz: u, ru: r, ...(emoji ? { emoji } : {}) });
+  games[id] = [yn1, riddle, { kind: "choice", prompt: L(uz, ru), options: [right, ...wrong].map(opt), explanation: eUz ? L(eUz, eRu) : null }, yn2];
+}
+// Matematika: har bir dars uchun sonli o‘yinlar
+for (const b of [matem1, matem2]) for (const s of b.sections) for (const tp of s.topics) if (!tp.review) games[`${b.id}.${tp.id}`] = mathGames(tp.lesson);
+
+// Ingliz tili: rasmdagi so‘z, so‘z ma’nosi, kerakli ibora, «Ha / Yo‘q»
+ENGLISH_UNITS.forEach(([, , , lessons], u) =>
+  lessons.forEach(([id, , words, say], i) => {
+    const [w0, w1, w2] = words.map(([en, uz, ru, emoji, num]) => ({ en, uz, ru, emoji, num }));
+    const en = (w) => ({ uz: w.en, ru: w.en });
+    const mean = (w) => ({ uz: w.uz, ru: w.ru, ...(w.emoji ? { emoji: w.emoji } : {}) });
+    const truth = (u + i) % 2 === 0;
+    const claimed = truth ? w2 : w0;
+    games[`ingliz-tili-1.${id}`] = [
+      {
+        kind: "choice",
+        prompt: w0.num ? L("Bu son inglizcha qanday aytiladi?", "Как это число по-английски?") : L("Rasmdagi narsa inglizcha qanday ataladi?", "Как это называется по-английски?"),
+        ...(w0.num ? { display: w0.num } : { picture: w0.emoji }),
+        options: [w0, w1, w2].map(en),
+        explanation: L(`«${w0.en}» — ${w0.uz}.`, `«${w0.en}» — ${w0.ru}.`),
+      },
+      {
+        kind: "meaning",
+        prompt: L(`Inglizcha «${w1.en}» so‘zi nima degani?`, `Что значит английское слово «${w1.en}»?`),
+        options: [w1, w0, w2].map(mean),
+        explanation: L(`«${w1.en}» — ${w1.uz}.`, `«${w1.en}» — ${w1.ru}.`),
+      },
+      {
+        kind: "choice",
+        prompt: L(say[0], say[1]),
+        options: [say[2], ...say[3]].map((x) => L(x, x)),
+        explanation: L(`To‘g‘ri javob: «${say[2]}».`, `Правильный ответ: «${say[2]}».`),
+      },
+      {
+        kind: "yesno",
+        prompt: L(`Inglizcha «${w2.en}» so‘zi «${claimed.uz}» degani.`, `Английское слово «${w2.en}» значит «${claimed.ru}».`),
+        options: [YES, NO],
+        answer: truth ? 0 : 1,
+        fixed: true,
+        explanation: L(`«${w2.en}» — ${w2.uz}.`, `«${w2.en}» — ${w2.ru}.`),
+      },
+    ];
+  }),
+);
 
 // --- Tekshirish: qisqa savollar, 2–3 ta har xil javob ---
 const wordCount = (s) => s.split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length;

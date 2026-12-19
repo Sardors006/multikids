@@ -18,7 +18,38 @@ import { getHint, hintsEnabled } from "./hints.js";
 import { listBooks, searchTopics, startBookQuiz, checkBookAnswer } from "./books/index.js";
 const PORT = Number(process.env.PORT) || 4000;
 const CLIENT_ORIGIN = (process.env.CLIENT_ORIGIN || "http://localhost:3000,https://multikids-q7zt.vercel.app").split(",").map((s) => s.trim());
-const MASCOTS = ["ajdarcha", "pandacha", "labubu", "mushukcha", "robotcha", "ayiqcha", "minioncha", "spidermancha", "mariocha", "kuchukcha", "yulduzcha"];
+const MASCOTS = [
+  // o‘g‘il bolalar uchun
+  "kosmonavt", "robodino", "futbolayiq", "ekskavator", "ninjamushuk", "minioncha", "sportcar",
+  // qiz bolalar uchun
+  "bulutcha", "malikacha", "malikatulki", "qoziqorin", "pegas", "asalari",
+  // hamma uchun
+  "kitobdost", "boyogli", "samarqandajdar",
+];
+// Olib tashlangan eski qahramonlar → o‘xshash yangi qahramon (bazadagi eski tanlovlar avtomatik almashadi).
+const LEGACY_MASCOTS = {
+  ajdarcha: "samarqandajdar", tunajdar: "samarqandajdar", robotcha: "robodino", kubikcha: "robodino", polvon: "futbolayiq",
+  pingvin: "kosmonavt", poygachi: "sportcar", yukmashina: "ekskavator", tulkicha: "ninjamushuk", bori: "ninjamushuk",
+  mushukcha: "malikatulki", kuchukcha: "malikatulki", labubu: "bulutcha", yulduzcha: "pegas", ayiqcha: "asalari", pandacha: "kitobdost",
+};
+const BOY_ONLY = new Set(["kosmonavt", "robodino", "futbolayiq", "ekskavator", "ninjamushuk", "minioncha", "sportcar"]);
+const GIRL_ONLY = new Set(["bulutcha", "malikacha", "malikatulki", "qoziqorin", "pegas", "asalari"]);
+function replacementMascot(old, gender) {
+  const mapped = LEGACY_MASCOTS[old];
+  if (mapped && !(BOY_ONLY.has(mapped) && gender !== "boy") && !(GIRL_ONLY.has(mapped) && gender === "boy")) return mapped;
+  return gender === "boy" ? "kosmonavt" : gender === "girl" ? "bulutcha" : "kitobdost";
+}
+
+/** Eskirgan tanlovlarni tuzatadi: sinfda o‘qitilmaydigan fan va olib tashlangan qahramon. O‘zgarsa bazaga yoziladi. */
+async function freshChild(child) {
+  if (!child) return child;
+  const patch = {};
+  // Avval tanlangan fan endi bu sinfda o‘qitilmasa (masalan, 1-sinfda rus tili), sinfning birinchi faniga o‘tadi.
+  if (child.subject && !isOffered(child.grade, child.subject)) patch.subject = child.subject = subjectsForGrade(child.grade)[0];
+  if (child.mascot && !MASCOTS.includes(child.mascot)) patch.mascot = child.mascot = replacementMascot(child.mascot, child.gender);
+  if (Object.keys(patch).length) await updateChild(child.id, patch);
+  return child;
+}
 const RATE_MAX = Number(process.env.RATE_LIMIT_MAX) || 20;
 const VERCEL_ORIGIN = /^https:\/\/multikids[\w-]*\.vercel\.app$/;
 
@@ -57,7 +88,7 @@ async function auth(req, _res, next) {
   const user = await findUserById(payload.sub);
   if (!user || user.token_version !== payload.tv) throw new ApiError(401, "Sessiya yaroqsiz, qaytadan kiring");
   req.user = user;
-  req.child = await resolveChild(user.id, req.headers["x-child-id"]);
+  req.child = await freshChild(await resolveChild(user.id, req.headers["x-child-id"]));
   next();
 }
 
@@ -111,7 +142,7 @@ app.post("/api/auth/register", rateLimit("register"), async (req, res) => {
   const user = await createAccount({ name, email, passwordHash: await bcrypt.hash(password, 10) });
   if (!user) throw new ApiError(409, "Bu email bilan hisob allaqachon mavjud");
   await recordConsent(user.id);
-  const child = await resolveChild(user.id);
+  const child = await freshChild(await resolveChild(user.id));
   res.status(201).json({ token: sign(user), user: await userPayload(user, child) });
 });
 
@@ -132,7 +163,7 @@ app.post("/api/auth/login", rateLimit("login"), async (req, res) => {
   const user = await findUserByEmail(parsed.data.email);
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) throw new ApiError(401, "Email yoki parol noto‘g‘ri");
   await resetLimit(emailKey);
-  const child = await resolveChild(user.id);
+  const child = await freshChild(await resolveChild(user.id));
   res.json({ token: sign(user), user: await userPayload(user, child) });
 });
 
@@ -162,6 +193,7 @@ const gradeSchema = z.number().int().refine((g) => GRADES.includes(g));
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(30).optional(),
   mascot: z.enum(MASCOTS).optional(),
+  gender: z.enum(["boy", "girl"]).optional(),
   grade: gradeSchema.optional(),
   subject: z.enum(SUBJECTS).optional(),
   locale: z.enum(["uz", "ru"]).optional(),
@@ -197,7 +229,7 @@ app.patch("/api/me", auth, async (req, res) => {
     if (!parsed.data.subject && currentSubject && !isOffered(nextGrade, currentSubject)) parsed.data.subject = subjectsForGrade(nextGrade)[0];
   }
   await updateChild(req.child.id, parsed.data);
-  res.json({ user: await userPayload(req.user, await resolveChild(req.user.id, req.child.id)) });
+  res.json({ user: await userPayload(req.user, await freshChild(await resolveChild(req.user.id, req.child.id))) });
 });
 
 // Sinfni almashtirish: har bir sinf — alohida profil. Eski sinfdagi hamma narsa o‘sha profilda saqlanadi, yangi sinf noldan
@@ -209,14 +241,14 @@ app.post("/api/me/grade", auth, async (req, res) => {
     assertParent(req, "Sinfni o‘zgartirish uchun ota-ona PIN-kodini kiriting.");
   }
   const childId = await switchGrade(req.child, parsed.data.grade);
-  res.json({ childId, user: await userPayload(req.user, await resolveChild(req.user.id, childId)) });
+  res.json({ childId, user: await userPayload(req.user, await freshChild(await resolveChild(req.user.id, childId))) });
 });
 
 // --- Bola profillari ---
 app.get("/api/children", auth, async (req, res) => {
   const list = await listPeople(req.user.id);
   const active = list.find((c) => c.person_id === req.child.person_id);
-  res.json({ children: list.map((c) => ({ id: c.id, name: c.name, grade: c.grade, mascot: c.mascot, level: c.level })), activeId: active?.id ?? req.child.id });
+  res.json({ children: list.map((c) => ({ id: c.id, name: c.name, grade: c.grade, mascot: c.mascot && !MASCOTS.includes(c.mascot) ? replacementMascot(c.mascot, c.gender) : c.mascot, level: c.level })), activeId: active?.id ?? req.child.id });
 });
 
 const childSchema = z.object({
@@ -280,15 +312,15 @@ app.get("/api/tests", auth, async (req, res) => {
   res.json({ tests: await listTests(req.child, parsed.data) });
 });
 // --- Darsliklar: maktab darsliklarining har bir darsi bo‘yicha mashqlar (matnlar { uz, ru }) ---
-app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks() }));
+app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks(req.child.grade) }));
 app.get("/api/books/search", auth, async (req, res) => {
   const parsed = z.object({ subject: z.enum(SUBJECTS).optional(), book: z.string().max(40).optional(), q: z.string().max(60).optional() }).safeParse(req.query);
   if (!parsed.success) throw bad("Qidiruv so‘rovi noto‘g‘ri");
-  res.json({ topics: searchTopics(parsed.data) });
+  res.json({ topics: searchTopics({ ...parsed.data, grade: req.child.grade }) });
 });
 app.get("/api/books/topics/:topic/quiz", auth, async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.slice(0, 60) : "";
-  res.json(startBookQuiz(req.params.topic, { q }));
+  res.json(startBookQuiz(req.params.topic, { q, grade: req.child.grade }));
 });
 const bookAnswerSchema = z.object({ quizId: z.string().uuid(), questionId: z.string().max(80), answer: z.number().int() });
 app.post("/api/books/answer", auth, async (req, res) => {

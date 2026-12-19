@@ -10,7 +10,7 @@ import { Check, ChevronsUp, CircleCheckBig, Dumbbell, Flame, Gift, Lightbulb, Lo
 import { AppHeader, Alert, Button, Card, Ico, PageLoader, btnClass } from "@/components/ui";
 import { MascotView } from "@/components/MascotView";
 import type { Mood, Reaction } from "@/components/three/Mascot";
-import { REWARDS, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
+import { rewardLook, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { confetti, playSound } from "@/lib/effects";
 import { useOnline } from "@/lib/online";
@@ -377,7 +377,7 @@ export default function QuizPage() {
       <div className="flex min-h-10 flex-wrap justify-center gap-1.5 p-2" aria-label={t("Kiyilgan mukofotlar")}>
         {(result ? result.equipped : state.equipped).map((r) => (
           <motion.span key={r} initial={{ scale: 0 }} animate={{ scale: 1 }} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-blue-100">
-            <Ico icon={REWARDS[r].icon} className="text-blue-600" /> {t(REWARDS[r].title)}
+            <Ico icon={rewardLook(user.profile.mascot, r).icon} className="text-blue-600" /> {t(rewardLook(user.profile.mascot, r).title)}
           </motion.span>
         ))}
       </div>
@@ -477,7 +477,7 @@ export default function QuizPage() {
                             }`}
                           >
                             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base font-black ${isCorrect ? "bg-emerald-500 text-white" : isWrongPick ? "bg-red-500 text-white" : "bg-blue-100 text-blue-700"}`}>
-                              {isCorrect ? "✓" : isWrongPick ? "✗" : LETTERS[i]}
+                              {isCorrect ? <Check aria-hidden className="size-5" strokeWidth={3.5} /> : isWrongPick ? <X aria-hidden className="size-5" strokeWidth={3.5} /> : LETTERS[i]}
                             </span>
                             {o}
                           </button>
@@ -492,7 +492,8 @@ export default function QuizPage() {
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden pb-2">
                           <div className={`mt-5 rounded-2xl p-4 ${feedback.correct ? "bg-emerald-50" : "bg-amber-50"}`} role="status" aria-live="polite">
                             <p className={`text-lg font-black ${feedback.correct ? "text-emerald-700" : "text-amber-700"}`}>
-                              {feedback.correct ? t("✓ To‘g‘ri javob! +{n} ball", { n: session.pointsPerCorrect }) : t("✗ Yana bir bor urinib ko‘r! Xatolardan o‘rganamiz.")}
+                              {feedback.correct ? <Ico icon={Check} className="mr-1" /> : <Ico icon={X} className="mr-1" />}
+                              {feedback.correct ? t("To‘g‘ri javob! +{n} ball", { n: session.pointsPerCorrect }) : t("Yana bir bor urinib ko‘r! Xatolardan o‘rganamiz.")}
                             </p>
                             {feedback.correct ? (
                               <p className="mt-1 text-slate-700">{ct(feedback.explanation)}</p>
@@ -501,12 +502,12 @@ export default function QuizPage() {
                             )}
                             {feedback.event.type === "equip" && (
                               <p className="mt-1 font-bold text-blue-700">
-                                <Ico icon={Gift} /> {t("Yangi mukofot:")} <Ico icon={REWARDS[feedback.event.item].icon} /> {t(REWARDS[feedback.event.item].title)}
+                                <Ico icon={Gift} /> {t("Yangi mukofot:")} <Ico icon={rewardLook(user.profile.mascot, feedback.event.item).icon} /> {t(rewardLook(user.profile.mascot, feedback.event.item).title)}
                               </p>
                             )}
                             {feedback.event.type === "remove" && feedback.event.item && (
                               <p className="mt-1 font-bold text-slate-600">
-                                <Ico icon={REWARDS[feedback.event.item].icon} /> {t("{name} vaqtincha yechildi — keyingi to‘g‘ri javob bilan qaytarasan!", { name: t(REWARDS[feedback.event.item].title) })}
+                                <Ico icon={rewardLook(user.profile.mascot, feedback.event.item).icon} /> {t("{name} vaqtincha yechildi — keyingi to‘g‘ri javob bilan qaytarasan!", { name: t(rewardLook(user.profile.mascot, feedback.event.item).title) })}
                               </p>
                             )}
                           </div>
@@ -581,7 +582,7 @@ export default function QuizPage() {
                     {result.earned.map((r, i) => (
                       <span key={r}>
                         {i > 0 && ", "}
-                        <Ico icon={REWARDS[r].icon} className="text-blue-600" /> {t(REWARDS[r].title)}
+                        <Ico icon={rewardLook(user.profile.mascot, r).icon} className="text-blue-600" /> {t(rewardLook(user.profile.mascot, r).title)}
                       </span>
                     ))}
                   </p>
@@ -626,8 +627,8 @@ export default function QuizPage() {
                 {result.answers!.filter((a) => a.chosen !== a.correctIndex).map((a) => (
                   <li key={a.questionId} className="rounded-2xl bg-blue-50/60 p-4 ring-1 ring-blue-100">
                     <p className="whitespace-pre-line font-extrabold text-blue-950">{ct(a.prompt)}</p>
-                    <p className="mt-2 text-red-700">{t("✗ Sening javobing:")} {ct(a.options[a.chosen])}</p>
-                    <p className="text-emerald-700">{t("✓ To‘g‘ri javob:")} {ct(a.options[a.correctIndex])}</p>
+                    <p className="mt-2 text-red-700"><Ico icon={X} /> {t("Sening javobing:")} {ct(a.options[a.chosen])}</p>
+                    <p className="text-emerald-700"><Ico icon={Check} /> {t("To‘g‘ri javob:")} {ct(a.options[a.correctIndex])}</p>
                     <p className="mt-1 text-sm text-slate-600">
                       <Ico icon={Lightbulb} className="text-amber-500" /> {ct(a.explanation)}
                     </p>

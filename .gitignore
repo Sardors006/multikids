@@ -17,3 +17,6 @@ android/local.properties
 skills/
 .next-e2e
 .next-shot
+
+# Tayyor 3D modellar faqat mahalliy (GitHub/Vercel ga chiqmaydi)
+frontend/public/models/*.glb

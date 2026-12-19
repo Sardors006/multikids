@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CircleCheckBig, Lock, Medal, NotebookPen, Star } from "lucide-react";
 import { AppHeader, Alert, Card, Ico, PageLoader, btnClass } from "@/components/ui";
-import { REWARDS, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
+import { rewardLook, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { api, type Progress } from "@/lib/api";
 import { useRequireUser } from "@/lib/auth";
@@ -116,7 +116,7 @@ export default function ProgressPage() {
                   {data.rewards.length === 0 && <span className="text-sm text-slate-500">{t("Hali buyum yutilmagan")}</span>}
                   {data.rewards.map((r) => (
                     <span key={r} className="rounded-full bg-white px-3 py-1 text-sm font-bold ring-1 ring-blue-100">
-                      <Ico icon={REWARDS[r].icon} className="text-blue-600" /> {t(REWARDS[r].title)}
+                      <Ico icon={rewardLook(user.profile.mascot, r).icon} className="text-blue-600" /> {t(rewardLook(user.profile.mascot, r).title)}
                     </span>
                   ))}
                 </div>

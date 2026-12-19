@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CHARACTER_BY_ID, REWARDS } from "@/lib/data";
+import { CHARACTER_BY_ID, rewardLook } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 import type { MascotProps, Mood } from "./three/Mascot";
 import { MascotAvatar } from "./MascotAvatar";
@@ -71,7 +71,7 @@ export function MascotView(props: MascotProps & { className?: string; compact?: 
           <p className="text-sm text-slate-500">{t("3D ko‘rinish bu qurilmada ishlamaydi, lekin darslar to‘liq ishlaydi.")}</p>
           <p className="flex gap-2 text-2xl text-blue-700">
             {props.equipped.map((r) => (
-              <Ico key={r} icon={REWARDS[r].icon} />
+              <Ico key={r} icon={rewardLook(props.id, r).icon} />
             ))}
           </p>
         </div>

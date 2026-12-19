@@ -118,15 +118,29 @@ test("haftalik topshiriqlar: bajarilmaganini olib bo‘lmaydi, mukofot bir marta
 test("qahramonlar albomi: yopiq qahramonni tanlab bo‘lmaydi, daraja ochadi", async () => {
   const { token } = await t.signup("hero");
   const h = (await t.call("GET", "/api/heroes", { token })).body;
-  assert.equal(h.heroes.filter((x) => x.unlocked).length, 4, "bepul qahramonlar: ajdarcha, pandacha, mushukcha, kuchukcha");
-  const lab = h.heroes.find((x) => x.id === "labubu");
-  assert.equal(lab.unlocked, false);
-  assert.ok(lab.requirement);
-  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "labubu" } })).status, 403);
-  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "kuchukcha" } })).status, 200);
-  await t.db.pool.query("UPDATE children SET level = 3 WHERE mascot = 'kuchukcha'");
-  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "labubu" } })).status, 200);
-  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "labubu" } })).status, 200, "hozirgi qahramonni qayta saqlash mumkin");
+  assert.equal(h.heroes.length, 16);
+  assert.equal(h.heroes.filter((x) => x.unlocked).length, 9, "bepul: kosmonavt, futbolayiq, minioncha, sportcar, bulutcha, malikacha, malikatulki, kitobdost, boyogli");
+  assert.equal(h.heroes.find((x) => x.id === "samarqandajdar").unlocked, false, "Samarqand ajdari 4-darajada ochiladi");
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "kosmonavt" } })).status, 200, "ochiq qahramonni tanlash mumkin");
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "pandacha" } })).status, 400, "olib tashlangan qahramonni tanlab bo‘lmaydi");
+  const dino = h.heroes.find((x) => x.id === "robodino");
+  assert.equal(dino.unlocked, false);
+  assert.ok(dino.requirement);
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "robodino" } })).status, 403);
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "kitobdost" } })).status, 200);
+  await t.db.pool.query("UPDATE children SET level = 3 WHERE mascot = 'kitobdost'");
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "robodino" } })).status, 200);
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "robodino" } })).status, 200, "hozirgi qahramonni qayta saqlash mumkin");
+});
+
+test("olib tashlangan eski qahramon avtomatik o‘xshash yangisiga almashadi", async () => {
+  const { token } = await t.signup("legacy-hero", { grade: 1, subject: "mathematics", mascot: "kitobdost", gender: "boy" });
+  const me0 = (await t.call("GET", "/api/me", { token })).body.user;
+  await t.db.pool.query("UPDATE children SET mascot = 'pingvin' WHERE id = $1", [me0.child.id]);
+  const me = (await t.call("GET", "/api/me", { token })).body.user;
+  assert.equal(me.profile.mascot, "kosmonavt");
+  const { rows } = await t.db.pool.query("SELECT mascot FROM children WHERE id = $1", [me0.child.id]);
+  assert.equal(rows[0].mascot, "kosmonavt", "bazada ham saqlanadi");
 });
 
 test("imtihonni a’lo tugatsa — 5 baho va 'Imtihon a’lochisi' yutug‘i", async () => {

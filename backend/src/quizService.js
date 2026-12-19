@@ -10,6 +10,7 @@ import {
   targetDifficulty,
   adapt,
   replay,
+  replayOptsFor,
   publicState,
   pointsPerCorrect,
   levelForXp,
@@ -79,7 +80,7 @@ async function expireIfStale(c, s) {
 
 async function describe(c, s, child, resumed) {
   const answers = await answersOf(c, s.id);
-  const state = publicState(replay(answers.map((a) => ({ isCorrect: a.is_correct }))), s.mode, s.test_id);
+  const state = publicState(replay(answers.map((a) => ({ isCorrect: a.is_correct })), s.id, replayOptsFor(child)), s.mode, s.test_id);
   const qid = s.question_ids[s.current_index];
   const question = qid && s.current_index < s.total ? publicQuestion(await getQuestion(c, qid), s.id, child.locale) : null;
   const test = TEST_BY_ID[s.test_id];
@@ -185,8 +186,9 @@ export async function activeQuiz(child, { grade, subject, mode = "quiz", testId 
 
 // ---------- Javob ----------
 
-function answerPayload(q, arranged, answers, upTo, s, locale) {
-  const r = replay(answers.slice(0, upTo + 1).map((a) => ({ isCorrect: a.is_correct })));
+function answerPayload(q, arranged, answers, upTo, s, child) {
+  const locale = child.locale;
+  const r = replay(answers.slice(0, upTo + 1).map((a) => ({ isCorrect: a.is_correct })), s.id, replayOptsFor(child));
   return {
     correct: answers[upTo].is_correct,
     correctIndex: arranged.correctIndex,
@@ -205,7 +207,7 @@ export async function answerQuiz(child, sessionId, { index, answer }) {
     const arranged = q && arrangeOptions(s.id, q.id, loc(q.options, child.locale), q.correct_index);
 
     // Takroriy so‘rov (tarmoq uzilgandan keyin qayta yuborish): saqlangan natijani qaytaramiz, hech narsa o‘zgarmaydi.
-    if (answers[index]) return { ...answerPayload(q, arranged, answers, index, s, child.locale), next: null, replayed: true };
+    if (answers[index]) return { ...answerPayload(q, arranged, answers, index, s, child), next: null, replayed: true };
 
     await expireIfStale(c, s);
     if (s.status === "expired") throw new ApiError(410, "Sessiya muddati tugagan. Yangi test boshlang.");
@@ -256,7 +258,7 @@ export async function answerQuiz(child, sessionId, { index, answer }) {
 
     const all = [...answers, { is_correct: isCorrect }];
     const next = nextId && index + 1 < total ? publicQuestion(await getQuestion(c, nextId), s.id, child.locale) : null;
-    return { ...answerPayload(q, arranged, all, index, s, child.locale), next, total };
+    return { ...answerPayload(q, arranged, all, index, s, child), next, total };
   });
 }
 
@@ -310,7 +312,7 @@ async function resultView(c, row, child) {
       [row.session_id],
     )
   ).rows;
-  const r = replay(answers.map((a) => ({ isCorrect: a.is_correct })));
+  const r = replay(answers.map((a) => ({ isCorrect: a.is_correct })), row.session_id, replayOptsFor(child));
   return {
     id: row.id,
     grade: row.grade,
@@ -359,7 +361,7 @@ export async function finishQuiz(child, sessionId) {
     const timedOut = Boolean(s.deadline_at) && Date.now() > new Date(s.deadline_at).getTime();
     if (answers.length < s.total && !timedOut) throw new ApiError(409, "Avval barcha savollarga javob bering");
 
-    const r = replay(answers.map((a) => ({ isCorrect: a.is_correct })));
+    const r = replay(answers.map((a) => ({ isCorrect: a.is_correct })), s.id, replayOptsFor(child));
     const accuracy = Math.round((r.correct / s.total) * 100);
     const points = r.correct * pointsPerCorrect(s.mode, s.test_id);
     const xp = points + COMPLETION_XP;
@@ -447,7 +449,7 @@ export async function getProgress(child, subjects) {
   const byResult = new Map();
   for (const a of fresh) (byResult.get(a.id) ?? byResult.set(a.id, []).get(a.id)).push({ isCorrect: a.is_correct });
   const earnedSet = new Set();
-  for (const r of results) replay(byResult.get(r.id) ?? []).earned.forEach((e) => earnedSet.add(e)); // faqat tanlangan sinf natijalari
+  for (const r of results) replay(byResult.get(r.id) ?? [], r.session_id, replayOptsFor(child)).earned.forEach((e) => earnedSet.add(e)); // faqat tanlangan sinf natijalari
 
   const bySubject = {};
   for (const subject of subjects) {
@@ -480,7 +482,7 @@ export async function getProgress(child, subjects) {
       .map((r) => ({
         id: r.id, grade: r.grade, subject: r.subject, mode: r.mode, total: r.total, correct: r.correct, incorrect: r.incorrect,
         testId: r.test_id, mark: r.mark, score: r.points_awarded, maxScore: r.total * pointsPerCorrect(r.mode, r.test_id), accuracy: r.accuracy, bestStreak: r.best_streak,
-        equipped: [], earned: replay(byResult.get(r.id) ?? []).earned, durationSec: r.duration_sec, createdAt: r.created_at.toISOString(),
+        equipped: [], earned: replay(byResult.get(r.id) ?? [], r.session_id, replayOptsFor(child)).earned, durationSec: r.duration_sec, createdAt: r.created_at.toISOString(),
       })),
   };
 }

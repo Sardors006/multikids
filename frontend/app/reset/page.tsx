@@ -43,7 +43,7 @@ export default function ResetPage() {
         <h1 className="text-2xl font-black text-blue-950">{t("Yangi parol")}</h1>
         {done ? (
           <div className="mt-3 space-y-3">
-            <Alert tone="info">{t("✓ Parol yangilandi. Endi yangi parol bilan kirishingiz mumkin.")}</Alert>
+            <Alert tone="info">{t("Parol yangilandi. Endi yangi parol bilan kirishingiz mumkin.")}</Alert>
             <Link href="/login" className={`${btnClass("primary")} w-full`}>
               {t("Kirish")}
             </Link>

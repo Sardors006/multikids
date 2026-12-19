@@ -4,7 +4,7 @@ import { useContentT, useI18n, useT } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarDays, Target, Zap } from "lucide-react";
+import { CalendarDays, Check, Target, X, Zap } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Ico, PageLoader } from "@/components/ui";
 import { api, type DailyData, type WeeklyData } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
@@ -111,7 +111,7 @@ export default function TasksPage() {
                         isRight ? "bg-emerald-50 text-emerald-800 ring-emerald-500" : isWrong ? "bg-red-50 text-red-800 ring-red-400" : res ? "bg-white text-slate-400 ring-slate-100" : "bg-white text-slate-800 ring-blue-100 hover:bg-blue-50 hover:ring-blue-400"
                       }`}
                     >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-100 text-sm font-black text-blue-700">{isRight ? "✓" : isWrong ? "✗" : LETTERS[i]}</span>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-100 text-sm font-black text-blue-700">{isRight ? <Check aria-hidden className="size-4" strokeWidth={3.5} /> : isWrong ? <X aria-hidden className="size-4" strokeWidth={3.5} /> : LETTERS[i]}</span>
                       {o}
                     </button>
                   );
@@ -119,7 +119,8 @@ export default function TasksPage() {
               </div>
               {daily.result && (
                 <div className={`mt-4 rounded-2xl p-4 ${daily.result.correct ? "bg-emerald-50" : "bg-amber-50"}`} role="status">
-                  <p className="font-black">{daily.result.correct ? t("✓ To‘g‘ri! +{n} ball", { n: daily.result.earned }) : t("✗ Bu safar bo‘lmadi. Ertaga yangi savol!")}</p>
+                  <p className="font-black">{daily.result.correct ? <Ico icon={Check} className="mr-1" /> : <Ico icon={X} className="mr-1" />}
+                    {daily.result.correct ? t("To‘g‘ri! +{n} ball", { n: daily.result.earned }) : t("Bu safar bo‘lmadi. Ertaga yangi savol!")}</p>
                   <p className="text-slate-700">{ct(daily.result.explanation)}</p>
                 </div>
               )}
@@ -149,7 +150,7 @@ export default function TasksPage() {
                         {task.progress}/{task.target}
                       </span>
                       {task.claimed ? (
-                        <span className="rounded-xl bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800">{t("✓ Olindi")}</span>
+                        <span className="rounded-xl bg-emerald-100 px-3 py-2 text-sm font-black text-emerald-800"><Ico icon={Check} /> {t("Olindi")}</span>
                       ) : (
                         <Button className="!min-h-10 !px-4 !text-sm" disabled={!task.complete} loading={busy === task.id} onClick={() => claim(task.id)}>
                           {t("Olish")}

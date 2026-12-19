@@ -11,8 +11,14 @@ export const ADAPT_UP_AFTER = 3; // ketma-ket to‘g‘ri -> qiyinroq
 export const ADAPT_DOWN_AFTER = 2; // ketma-ket noto‘g‘ri -> osonroq
 export const MAX_CHILDREN = 8;
 
-// Mukofotlar ketma-ketligi: har bir to'g'ri javob keyingi kiyilmagan buyumni beradi.
-export const REWARD_SEQUENCE = ["cap", "clothing", "trophy", "ball", "glasses", "crown"];
+// Mukofotlar: 20 ta joy (bosh, bo‘yin, qo‘l, oyoq, orqa...). Har qahramon bu joylarni o‘ziga mos buyum bilan to‘ldiradi
+// (frontend: lib/data.ts → rewardLook). To‘g‘ri javob hali kiyilmaganlaridan tasodifiy birini beradi, xato — oxirgisini oladi.
+export const REWARD_POOL = [
+  "cap", "clothing", "trophy", "ball", "glasses", "crown", "shoes", "backpack", "belt", "badge",
+  "watch", "balloon", "pet", "gift", "flower", "headphones", "wings", "podium", "stars", "rainbow",
+];
+/** @deprecated eski nom — REWARD_POOL bilan bir xil */
+export const REWARD_SEQUENCE = REWARD_POOL;
 export const DIFFICULTY_NAMES = { 1: "easy", 2: "medium", 3: "hard" };
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -95,15 +101,25 @@ export function levelBounds(level) {
 
 // --- Holatni javoblar tarixidan qayta hisoblash ---
 /** answers: [{ isCorrect }] pozitsiya tartibida. Har bir qadam uchun mukofot hodisasi ham qaytadi. */
-export function replay(answers) {
+/** Mukofotlari qat’iy tartibda beriladigan qahramonlar (Sport mashina: 1-tuning, 2-tuning, …). */
+export const ORDERED_REWARD_MASCOTS = new Set(["sportcar"]);
+export const replayOptsFor = (child) => ({ ordered: ORDERED_REWARD_MASCOTS.has(child?.mascot) });
+
+/**
+ * ordered: true — mukofotlar REWARD_POOL tartibida beriladi (tasodifiy emas). Sport mashina uchun shu tartib —
+ * tuning bosqichlari (oyna → faralar → … → uchqunlar); xato javobda oxirgisi yechiladi — bir qadam ortga.
+ */
+export function replay(answers, seed = "", { ordered = false } = {}) {
   const st = { correct: 0, incorrect: 0, streak: 0, bestStreak: 0, equipped: [], earned: [] };
   const events = [];
-  for (const a of answers) {
+  for (const [i, a] of answers.entries()) {
     if (a.isCorrect) {
       st.correct++;
       st.streak++;
       st.bestStreak = Math.max(st.bestStreak, st.streak);
-      const next = REWARD_SEQUENCE.find((r) => !st.equipped.includes(r));
+      // Tasodifiy, lekin takrorlanuvchan: bir xil test (seed) va javob o‘rni — doim bir xil buyum.
+      const free = REWARD_POOL.filter((r) => !st.equipped.includes(r));
+      const next = !free.length ? undefined : ordered ? free[0] : free[crypto.createHash("sha256").update(`${seed}:${i}`).digest().readUInt32BE(0) % free.length];
       if (next) {
         st.equipped.push(next);
         if (!st.earned.includes(next)) st.earned.push(next);

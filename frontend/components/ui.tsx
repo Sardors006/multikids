@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, ChartColumn, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, Target, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartColumn, CircleAlert, CircleCheck, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
 import { readAppearance, saveAppearance } from "@/lib/appearance";
@@ -105,8 +105,9 @@ export function Field({
 
 export function Alert({ children, tone = "error" }: { children: React.ReactNode; tone?: "error" | "info" }) {
   return (
-    <div role="alert" className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "error" ? "bg-red-50 text-red-700 ring-1 ring-red-200" : "bg-blue-50 text-blue-800 ring-1 ring-blue-200"}`}>
-      {children}
+    <div role="alert" className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "error" ? "bg-red-50 text-red-700 ring-1 ring-red-200" : "bg-blue-50 text-blue-800 ring-1 ring-blue-200"}`}>
+      {tone === "error" ? <CircleAlert aria-hidden className="mt-px size-[1.15em] shrink-0" strokeWidth={2.5} /> : <CircleCheck aria-hidden className="mt-px size-[1.15em] shrink-0" strokeWidth={2.5} />}
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -170,7 +171,6 @@ const NAV_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Bosh sahifa", icon: House },
   { href: "/tests", label: "Testlar", icon: ClipboardList },
   { href: "/darsliklar", label: "Darsliklar", icon: BookOpen },
-  { href: "/tasks", label: "Vazifalar", icon: Target },
   { href: "/progress", label: "Natijalar", icon: ChartColumn },
   { href: "/profile", label: "Profil", icon: UserRound },
   { href: "/parent", label: "Ota-onalar", icon: ShieldCheck },

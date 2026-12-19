@@ -8,7 +8,7 @@ import { CircleCheckBig, Flame, Hand, Lock, Medal, NotebookPen, Play, Rocket, St
 import { AppHeader, Alert, Card, Ico, PageLoader, btnClass } from "@/components/ui";
 import { MascotView } from "@/components/MascotView";
 import { SubjectBadge } from "@/components/SubjectBadge";
-import { CHARACTER_BY_ID, REWARDS, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
+import { CHARACTER_BY_ID, rewardLook, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
 import { api, type Progress } from "@/lib/api";
 import { useRequireUser } from "@/lib/auth";
 
@@ -185,7 +185,7 @@ export default function Dashboard() {
               ) : (
                 progress!.rewards.map((r) => (
                   <span key={r} className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-700 ring-1 ring-blue-100">
-                    <Ico icon={REWARDS[r].icon} className="text-blue-600" /> {t(REWARDS[r].title)}
+                    <Ico icon={rewardLook(mascot, r).icon} className="text-blue-600" /> {t(rewardLook(mascot, r).title)}
                   </span>
                 ))
               )}

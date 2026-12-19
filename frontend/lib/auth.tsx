@@ -106,7 +106,7 @@ export function useAuth() {
 
 export function nextStepFor(user: User) {
   const p = user.profile;
-  if (!p.grade || !p.subject || !p.mascot) return "/onboarding";
+  if (!p.gender || !p.grade || !p.subject || !p.mascot) return "/onboarding";
   return "/dashboard";
 }
 

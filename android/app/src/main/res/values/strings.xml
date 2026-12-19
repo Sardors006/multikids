@@ -34,7 +34,7 @@
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
         \"target\": {
             \"namespace\": \"web\",
-            \"site\": \"https://multikids-q7zt.vercel.app\"
+            \"site\": \"https://multikids-iu8m.vercel.app\"
         }
     }]
     

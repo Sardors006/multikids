@@ -30,12 +30,25 @@ export default function TextbooksPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Faqat o‘quvchining sinfiga mos darsliklar; sinf almashsa — qayta yuklanadi.
+  const grade = user?.profile.grade ?? null;
+  const childId = user?.child?.id ?? null;
+  const ready = !!user;
+  const scope = `${grade}|${childId}`;
+  const [seenScope, setSeenScope] = useState(scope);
+  if (seenScope !== scope) {
+    // Sinf yoki bola almashdi: eski fan/o‘yin yopiladi
+    setSeenScope(scope);
+    setBooks(null);
+    setSubject(null);
+    setQuiz(null);
+  }
   useEffect(() => {
-    if (!user) return;
+    if (!ready) return;
     api<{ books: Book[] }>("/api/books")
       .then((r) => setBooks(r.books))
       .catch((e) => setError(e instanceof Error ? e.message : t("Yuklab bo‘lmadi")));
-  }, [user, t]);
+  }, [ready, scope, t]);
 
   async function start(topicId: string, q = "") {
     setBusy(true);
@@ -74,15 +87,33 @@ export default function TextbooksPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6">
         {error && <Alert>{error}</Alert>}
         {!books && !error && <PageLoader />}
-        {books && !subject && <SubjectModules books={books} onPick={setSubject} />}
+        {books && books.length === 0 && <GradeLocked grade={grade} />}
+        {books && books.length > 0 && !subject && <SubjectModules books={books} grade={grade} onPick={setSubject} />}
         {books && subject && <TopicSearch user={user} subject={subject} books={books.filter((b) => b.subject === subject)} busy={busy} onBack={() => setSubject(null)} onStart={start} />}
       </main>
     </>
   );
 }
 
+/** Tanlangan sinf uchun hali darslik qo‘shilmagan — bo‘lim yopiq. */
+function GradeLocked({ grade }: { grade: number | null }) {
+  const t = useT();
+  return (
+    <div className="grid place-items-center rounded-3xl bg-white px-6 py-14 text-center ring-2 ring-blue-100">
+      <span className="grid size-20 place-items-center rounded-full bg-blue-100 text-blue-700">
+        <Lock aria-hidden className="size-10" strokeWidth={2.25} />
+      </span>
+      <h1 className="mt-5 text-2xl font-black text-blue-950">{grade ? t("{n}-sinf darsliklari tez orada", { n: grade }) : t("Darsliklar tez orada")}</h1>
+      <p className="mt-2 max-w-md font-semibold text-slate-600">{t("Hozircha darsliklar faqat 1-sinf uchun bor. Sinfingiz darsliklari qo‘shilgach, bu bo‘lim o‘zi ochiladi.")}</p>
+    </div>
+  );
+}
+
 /** 1-qadam: har bir fan — alohida modul. Darsligi bor fanlar ochiq, qolganlari "Tez orada". */
-function SubjectModules({ books, onPick }: { books: Book[]; onPick: (s: Subject) => void }) {
+/** Sinfda o‘qitilmaydigan fanlar darsliklar ro‘yxatida ko‘rsatilmaydi (1-sinfda rus tili yo‘q). */
+const NOT_TAUGHT: Partial<Record<number, Subject[]>> = { 1: ["russian"] };
+
+function SubjectModules({ books, grade, onPick }: { books: Book[]; grade: number | null; onPick: (s: Subject) => void }) {
   const t = useT();
   const bt = useBookText();
   return (
@@ -94,7 +125,7 @@ function SubjectModules({ books, onPick }: { books: Book[]; onPick: (s: Subject)
         <p className="mt-1 font-semibold text-slate-600">{t("Fanni tanlang, keyin darslikdagi mavzuni qidirib toping va savollarni yeching!")}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {SUBJECTS.map((s) => {
+        {SUBJECTS.filter((s) => !(grade && NOT_TAUGHT[grade]?.includes(s.id))).map((s) => {
           const own = books.filter((b) => b.subject === s.id);
           const total = own.reduce((n, b) => n + b.total, 0);
           const topics = own.reduce((n, b) => n + b.topics, 0);
@@ -365,5 +396,5 @@ function BookGames({ user, quiz, busy, onRestart, onBack, onStart }: { user: Use
   }, [quiz.book.id, topicId]);
   const onFinish = useCallback((_score: number, _total: number, stars: number) => mark(topicId, stars), [mark, topicId]);
   const lesson = quiz.topic.lesson != null && !quiz.topic.review ? `${t("{n}-dars", { n: quiz.topic.lesson })} · ` : "";
-  return <KidQuiz user={user} quizId={quiz.quizId} title={`${lesson}${tx(quiz.topic.title)}`} games={quiz.questions} tx={tx} busy={busy} onRestart={onRestart} onBack={onBack} onNext={nextId ? () => onStart(nextId) : undefined} onFinish={onFinish} />;
+  return <KidQuiz key={quiz.quizId} user={user} quizId={quiz.quizId} title={`${lesson}${tx(quiz.topic.title)}`} games={quiz.questions} tx={tx} busy={busy} onRestart={onRestart} onBack={onBack} onNext={nextId ? () => onStart(nextId) : undefined} onFinish={onFinish} />;
 }

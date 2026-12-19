@@ -28,11 +28,20 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
   await page.waitForURL("**/onboarding");
 
-  // Ro‘yxatdan to‘liq o‘tilmaguncha yon panel yo‘q
-  await expect(page.getByRole("radio", { name: /Pandacha/ })).toBeVisible();
+  // Birinchi qadam — jins; ro‘yxatdan to‘liq o‘tilmaguncha yon panel yo‘q. Sayt ranglari o‘zgarmaydi.
+  await expect(page.getByRole("heading", { name: "Sen o‘g‘il bolamisan yoki qiz bola?" })).toBeVisible();
   await expect(page.locator(".app-sidebar")).toHaveCount(0);
+  await page.getByRole("radio", { name: /O‘g‘il bola/ }).click();
+  await page.screenshot({ path: "shots/gender-step.png" });
+  await page.getByRole("button", { name: /Davom etish/ }).click();
+  // O‘g‘il bola uchun o‘ziga xos qahramonlar ro‘yxati
+  await expect(page.getByRole("radio", { name: /Kosmonavt Bek/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Quruvchi Ekskavator/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Kitob-do‘st/ })).toBeVisible(); // hamma uchun
+  await expect(page.getByRole("radio", { name: /Bulutcha/ })).toHaveCount(0); // faqat qiz bolalar uchun
+  await page.screenshot({ path: "shots/boy-heroes.png" });
 
-  await page.getByRole("radio", { name: /Pandacha/ }).click();
+  await page.getByRole("radio", { name: /Kosmonavt Bek/ }).click();
   await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
   await page.getByRole("button", { name: /Davom etish/ }).click();
   await page.getByRole("radio", { name: /3-sinf/ }).click();
@@ -275,7 +284,12 @@ test("faqat 1–4-sinflar: onboarding'da modul tanlovi yo‘q, sinf almashtirish
   await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
   await page.waitForURL("**/onboarding");
   await expect(page.getByText("O‘zingizga mos modulni tanlang")).toHaveCount(0);
-  await page.getByRole("radio", { name: /Pandacha/ }).click();
+  await page.getByRole("radio", { name: /Qiz bola/ }).click();
+  const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-blue-600").trim());
+  expect(green).toBe("#23914f"); // qiz bola tanlansa ham sayt ranglari o‘zgarmaydi
+  await page.getByRole("button", { name: /Davom etish/ }).click();
+  await expect(page.getByRole("radio", { name: /Kosmonavt Bek/ })).toHaveCount(0);
+  await page.getByRole("radio", { name: /Bulutcha/ }).click();
   await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
   await page.getByRole("button", { name: /Davom etish/ }).click();
   await expect(page.locator("main").getByRole("radio")).toHaveCount(4);
@@ -315,7 +329,7 @@ test("til almashtirish: ruscha va o‘zbekcha kirill, tanlov saqlanadi, aralash 
 });
 
 test("kirill rejimida savol matni ham o‘giriladi (o‘zbek tilidagi fan)", async ({ page, request }) => {
-  await loginViaApi(page, request, { grade: 3, subject: "native-language", mascot: "pandacha" });
+  await loginViaApi(page, request, { grade: 3, subject: "native-language", mascot: "kitobdost" });
   await page.addInitScript(() => localStorage.setItem("multikids-locale", "uz-cyrl"));
   await page.goto("/quiz?test=level-1");
   const prompt = (await page.locator("main h1").first().textContent()) ?? "";
@@ -339,13 +353,17 @@ test("telefonda til tanlash yuqori panelda menyu tugmasi yonida, ochiladigan men
 });
 
 test("darsliklar: fan moduli → mavzuni qidirish → savollar, qahramon o‘ng tomonda", async ({ page, request }) => {
-  await loginViaApi(page, request, { grade: 1, subject: "native-language", mascot: "pandacha" });
+  await loginViaApi(page, request, { grade: 1, subject: "native-language", mascot: "kitobdost", gender: "boy" });
   await page.goto("/dashboard");
   await page.getByRole("link", { name: "Darsliklar" }).first().click();
   await expect(page).toHaveURL(/\/darsliklar/);
 
   // 1) Fan modullari: darsligi bor fanlar ochiq, qolganlari "Tez orada"
-  await expect(page.getByRole("button", { name: /Matematika.*Tez orada/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Ingliz tili/ })).toBeEnabled();
+  await expect(page.getByText("Tez orada")).toHaveCount(0); // 1-sinfda hamma fanning darsligi bor
+  await expect(page.getByRole("button", { name: /^Matematika/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Tabiiy fanlar/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Rus tili/ })).toHaveCount(0); // 1-sinfda rus tili o‘qitilmaydi
   await page.screenshot({ path: "test-results/darsliklar-modules.png", fullPage: true });
   await page.getByRole("button", { name: /^O‘qish/ }).click();
 
@@ -441,4 +459,63 @@ test("darsliklar: fan moduli → mavzuni qidirish → savollar, qahramon o‘ng 
   await expect(page.getByRole("button", { name: /Дальше/ })).toBeVisible();
   await expect(page.locator("main").last()).not.toContainText(/she’rida|so‘zining/);
   await page.screenshot({ path: "test-results/darsliklar-ru.png" });
+});
+
+test("darsliklar faqat o‘z sinfi uchun: 2-sinfda bo‘lim yopiq", async ({ page, request }) => {
+  await loginViaApi(page, request, { grade: 2, subject: "mathematics", mascot: "kitobdost", gender: "boy" });
+  await page.goto("/darsliklar");
+  await expect(page.getByRole("heading", { name: "2-sinf darsliklari tez orada" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^O‘qish/ })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/darsliklar-locked.png" });
+});
+
+test("1-sinf matematika va tabiiy fanlar darsliklari: sanash rasmlari ikonka, savollar o‘ynaladi", async ({ page, request }) => {
+  await loginViaApi(page, request, { grade: 1, subject: "mathematics", mascot: "kitobdost", gender: "boy" });
+  await page.goto("/darsliklar");
+  await page.getByRole("button", { name: /^Matematika/ }).click();
+  await expect(page.getByRole("button", { name: "Matematika · 2-qism" })).toBeVisible();
+  await page.screenshot({ path: "test-results/darsliklar-math-lessons.png", fullPage: true });
+  const search = page.getByRole("searchbox", { name: "Mavzuni qidirish" });
+  await search.fill("Narsalar sanog");
+  await page.getByRole("button", { name: /Narsalar sanog‘i/ }).first().click();
+  await expect(page.getByText("Raund 1/4")).toBeVisible();
+  await expect(page.locator("main").last()).not.toContainText(/\p{Extended_Pictographic}/u);
+  await page.screenshot({ path: "test-results/darsliklar-math-count.png" });
+  const answers = page.locator("main > section").last().getByRole("button");
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByText(`Raund ${i + 1}/4`)).toBeVisible();
+    await answers.first().click();
+    await page.getByRole("button", { name: /Keyingisi|Natijani ko‘rish/ }).click();
+  }
+  await expect(page.getByRole("button", { name: /Yana o‘ynash/ })).toBeVisible();
+  await page.getByRole("button", { name: "Ortga" }).click().catch(() => {});
+
+  await page.goto("/darsliklar");
+  await page.getByRole("button", { name: /^Tabiiy fanlar/ }).click();
+  await page.getByRole("searchbox", { name: "Mavzuni qidirish" }).fill("O‘simliklar");
+  await page.getByRole("button", { name: /O‘simliklar olami/ }).first().click();
+  await expect(page.getByText("Raund 1/4")).toBeVisible();
+  expect(await answers.count()).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("main").last()).not.toContainText(/\p{Extended_Pictographic}/u);
+  await page.screenshot({ path: "test-results/darsliklar-science.png" });
+});
+
+test("1-sinf ingliz tili darsligi: rasmdagi so‘z, ma’nosi, ibora — ikonkalar bilan", async ({ page, request }) => {
+  await loginViaApi(page, request, { grade: 1, subject: "english", mascot: "kitobdost", gender: "boy" });
+  await page.goto("/darsliklar");
+  await page.getByRole("button", { name: /^Ingliz tili/ }).click();
+  await expect(page.getByRole("button", { name: /Greetings — Salomlashish/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/darsliklar-english-lessons.png", fullPage: true });
+  await page.getByRole("searchbox", { name: "Mavzuni qidirish" }).fill("pen");
+  await page.getByRole("button", { name: /It's a pen\./ }).first().click();
+  await expect(page.getByText("Raund 1/4")).toBeVisible();
+  await expect(page.locator("main").last()).not.toContainText(/\p{Extended_Pictographic}/u);
+  const answers = page.locator("main > section").last().getByRole("button");
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByText(`Raund ${i + 1}/4`)).toBeVisible();
+    if (i < 2) await page.screenshot({ path: `test-results/darsliklar-english-${i + 1}.png` });
+    await answers.first().click();
+    await page.getByRole("button", { name: /Keyingisi|Natijani ko‘rish/ }).click();
+  }
+  await expect(page.getByRole("button", { name: /Yana o‘ynash/ })).toBeVisible();
 });

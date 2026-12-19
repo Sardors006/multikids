@@ -95,3 +95,22 @@ test("o‘quvchini o‘chirish barcha sinf profillarini o‘chiradi", async () =
   assert.equal(rows[0].n, 0, "ikkala sinf profili ham o‘chdi");
   assert.equal((await t.call("GET", "/api/children", { token })).body.children.length, 1);
 });
+
+test("jins (o‘g‘il/qiz bola) saqlanadi va o‘quvchining barcha sinf profillarida bir xil", async () => {
+  const { token } = await t.signup("gender");
+  const me = (await t.call("GET", "/api/me", { token })).body.user;
+  assert.equal(me.profile.gender, null, "boshida tanlanmagan");
+  assert.equal((await t.call("PATCH", "/api/me", { token, body: { gender: "robot" } })).status, 400);
+  const girl = await t.call("PATCH", "/api/me", { token, body: { gender: "girl" } });
+  assert.equal(girl.status, 200, JSON.stringify(girl.body));
+  assert.equal(girl.body.user.profile.gender, "girl");
+
+  // Yangi sinf profili jinsni oladi; keyin o‘zgartirilsa, eski sinf profilida ham o‘zgaradi.
+  const parent = await t.parentToken(token);
+  const to2 = await switchTo(token, 2, { parent });
+  assert.equal(to2.user.profile.gender, "girl");
+  const boy = await t.call("PATCH", "/api/me", { token, child: to2.childId, body: { gender: "boy" } });
+  assert.equal(boy.body.user.profile.gender, "boy");
+  const back = await switchTo(token, 1, { parent, child: to2.childId });
+  assert.equal(back.user.profile.gender, "boy");
+});

@@ -215,17 +215,24 @@ export async function claimWeekly(child, taskId) {
 // ---------- Qahramonlar albomi ----------
 
 const HEROES = [
-  { id: "ajdarcha" },
-  { id: "pandacha" },
-  { id: "mushukcha" },
-  { id: "kuchukcha" },
-  { id: "labubu", requirement: "3-darajaga yeting", test: (x) => x.level >= 3 },
-  { id: "robotcha", requirement: "«Tirishqoq» yutug‘ini oling (5 ta test)", test: (x) => x.has("five") },
-  { id: "ayiqcha", requirement: "3 kun ketma-ket shug‘ullaning", test: (x) => x.bestStreak >= 3 },
-  { id: "minioncha", requirement: "5-darajaga yeting", test: (x) => x.level >= 5 },
-  { id: "spidermancha", requirement: "«Mukammal!» yutug‘ini oling", test: (x) => x.has("perfect") },
-  { id: "mariocha", requirement: "«Kashfiyotchi» yutug‘ini oling (barcha fanlar)", test: (x) => x.has("explorer") },
-  { id: "yulduzcha", requirement: "4-darajaga yeting", test: (x) => x.level >= 4 },
+  // Darhol ochiq qahramonlar
+  { id: "kosmonavt" },
+  { id: "futbolayiq" },
+  { id: "minioncha" },
+  { id: "sportcar" },
+  { id: "bulutcha" },
+  { id: "malikacha" },
+  { id: "malikatulki" },
+  { id: "kitobdost" },
+  { id: "boyogli" },
+  // Yutuqlar bilan ochiladiganlar
+  { id: "robodino", requirement: "3-darajaga yeting", test: (x) => x.level >= 3 },
+  { id: "ninjamushuk", requirement: "«Tirishqoq» yutug‘ini oling (5 ta test)", test: (x) => x.has("five") },
+  { id: "ekskavator", requirement: "3 kun ketma-ket shug‘ullaning", test: (x) => x.bestStreak >= 3 },
+  { id: "qoziqorin", requirement: "3 kun ketma-ket shug‘ullaning", test: (x) => x.bestStreak >= 3 },
+  { id: "pegas", requirement: "«Mukammal!» yutug‘ini oling", test: (x) => x.has("perfect") },
+  { id: "asalari", requirement: "«Tirishqoq» yutug‘ini oling (5 ta test)", test: (x) => x.has("five") },
+  { id: "samarqandajdar", requirement: "4-darajaga yeting", test: (x) => x.level >= 4 },
 ];
 
 async function heroContext(child) {

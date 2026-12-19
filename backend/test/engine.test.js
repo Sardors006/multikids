@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  arrangeOptions, rampDifficulty, targetDifficulty, adapt, replay, levelForXp, levelBounds, nextStreak, dayInZone, REWARD_SEQUENCE,
+  arrangeOptions, rampDifficulty, targetDifficulty, adapt, replay, levelForXp, levelBounds, nextStreak, dayInZone, REWARD_SEQUENCE, replayOptsFor,
 } from "../src/quizEngine.js";
 import { collectQuestions, validateQuestion } from "../scripts/seed.js";
 import { GRADES, subjectsForGrade, isOffered } from "../src/curriculum.js";
@@ -68,14 +68,35 @@ test("moslashuv: bitta xato qiyinlikni o‘zgartirmaydi, qator xatolar pasaytira
   assert.equal(st.offset, 1, "yuqori chegaradan oshmaydi");
 });
 
-test("mukofotlar: to‘g‘ri javob kiyim beradi, xato oxirgisini oladi", () => {
-  const r = replay([{ isCorrect: true }, { isCorrect: true }, { isCorrect: false }, { isCorrect: true }]);
+test("mukofotlar: to‘g‘ri javob 20 tadan tasodifiy buyum beradi, xato oxirgisini oladi", () => {
+  const answers = [{ isCorrect: true }, { isCorrect: true }, { isCorrect: false }, { isCorrect: true }];
+  const r = replay(answers, "sessiya-1");
   assert.deepEqual(r.events.map((e) => e.type), ["equip", "equip", "remove", "equip"]);
-  assert.deepEqual(r.events[2], { type: "remove", item: REWARD_SEQUENCE[1] });
-  assert.deepEqual(r.equipped, [REWARD_SEQUENCE[0], REWARD_SEQUENCE[1]]);
+  assert.deepEqual(r.events[2], { type: "remove", item: r.events[1].item });
+  assert.deepEqual(r.equipped, [r.events[0].item, r.events[3].item]);
+  assert.deepEqual(replay(answers, "sessiya-1"), r, "bir xil test — bir xil natija");
+  assert.equal(REWARD_SEQUENCE.length, 20);
+  // 20 ta to‘g‘ri javob — hammasi har xil, 20 ta buyumning hammasi
+  const all = replay(Array.from({ length: 20 }, () => ({ isCorrect: true })), "s");
+  assert.deepEqual([...all.equipped].sort(), [...REWARD_SEQUENCE].sort());
+  // Har xil testlarda birinchi mukofot har xil bo‘ladi
+  const firsts = new Set(Array.from({ length: 40 }, (_, i) => replay([{ isCorrect: true }], `s${i}`).equipped[0]));
+  assert.ok(firsts.size >= 8, `birinchi mukofotlar xilma-xil: ${firsts.size}`);
   assert.equal(r.bestStreak, 2);
   assert.equal(r.correct, 3);
   assert.equal(r.incorrect, 1);
+});
+
+test("Sport mashina: tuninglar qat’iy tartibda beriladi, xato oxirgisini olib bir qadam ortga qaytaradi", () => {
+  const opts = replayOptsFor({ mascot: "sportcar" });
+  assert.equal(opts.ordered, true);
+  assert.equal(replayOptsFor({ mascot: "kosmonavt" }).ordered, false);
+  const ok = (n) => Array.from({ length: n }, () => ({ isCorrect: true }));
+  for (const seed of ["a", "b", "c"]) assert.deepEqual(replay(ok(5), seed, opts).equipped, REWARD_SEQUENCE.slice(0, 5), "seedga bog‘liq emas");
+  const r = replay([...ok(4), { isCorrect: false }, { isCorrect: true }], "s", opts);
+  assert.deepEqual(r.events[4], { type: "remove", item: REWARD_SEQUENCE[3] });
+  assert.deepEqual(r.equipped, REWARD_SEQUENCE.slice(0, 4), "qayta to‘g‘ri javob o‘sha tuningni qaytaradi");
+  assert.deepEqual(replay(ok(20), "s", opts).equipped, REWARD_SEQUENCE);
 });
 
 test("daraja XP bo‘yicha o‘sadi va chegaralar mos keladi", () => {

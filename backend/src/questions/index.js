@@ -11,7 +11,7 @@ import extraNaturalScience from "./extra/natural-science.js";
 import extraEnglish from "./extra/english.js";
 import extraRussian from "./extra/russian.js";
 
-import { GRADES, SUBJECTS } from "../curriculum.js";
+import { GRADES, SUBJECTS, isOffered } from "../curriculum.js";
 
 export { GRADES, SUBJECTS };
 
@@ -44,6 +44,7 @@ function difficultyFor(index, total) {
 const bank = {};
 for (const subject of SUBJECTS) {
   for (const grade of GRADES) {
+    if (!isOffered(grade, subject)) continue; // sinfda o‘qitilmaydigan fan (1-sinfda rus tili) bankka kirmaydi
     const list = raw[subject]?.[grade] ?? [];
     bank[`${subject}:${grade}`] = list.map(([prompt, correct, wrong, explanation], i) => ({
       id: `${subject}-g${grade}-${String(i + 1).padStart(2, "0")}`,

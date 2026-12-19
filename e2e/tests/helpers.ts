@@ -17,7 +17,7 @@ let counter = 0;
 export const uniqueEmail = (p = "e2e") => `${p}${Date.now()}${++counter}@example.com`;
 
 /** Akkaunt yaratadi (API orqali, tezroq) va sahifani shu akkauntda ochilgan holatga keltiradi. */
-export async function loginViaApi(page: Page, request: APIRequestContext, profile: Record<string, unknown> = { grade: 3, subject: "mathematics", mascot: "pandacha" }) {
+export async function loginViaApi(page: Page, request: APIRequestContext, profile: Record<string, unknown> = { grade: 3, subject: "mathematics", mascot: "kitobdost", gender: "boy" }) {
   const email = uniqueEmail();
   const r = await request.post(`${API}/api/auth/register`, { data: { name: "Aziz", email, password: "secret123", consent: true } });
   expect(r.ok()).toBeTruthy();

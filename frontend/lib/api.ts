@@ -9,7 +9,8 @@ export const API_URL =
   (process.env.NODE_ENV === "development" || (typeof window !== "undefined" && window.location.hostname !== "localhost") ? "" : "http://localhost:4000");
 const TOKEN_KEY = "bilimdon-token";
 
-export type Profile = { mascot: MascotId | null; grade: Grade | null; subject: Subject | null };
+export type Gender = "boy" | "girl";
+export type Profile = { mascot: MascotId | null; gender: Gender | null; grade: Grade | null; subject: Subject | null };
 export type ChildInfo = {
   id: string;
   locale: "uz" | "ru";
@@ -212,6 +213,17 @@ export type BookQuiz = {
   questions: BookGame[];
 };
 /** 1-sinf mini-o‘yini: tovush, harf, bo‘g‘in, «Ha / Yo‘q», topishmoq, so‘z ma’nosi yoki oddiy savol. */
-export type BookGameKind = "sound" | "case" | "missing" | "syllables" | "yesno" | "riddle" | "meaning" | "choice";
-export type BookGame = { id: string; kind: BookGameKind; prompt: Bi; picture: string | null; display: string | null; options: (Bi & { emoji?: string })[] };
+export type BookGameKind = "sound" | "case" | "missing" | "syllables" | "yesno" | "riddle" | "meaning" | "choice" | "count" | "number" | "add" | "sub" | "compare" | "shape";
+export type BookGame = {
+  id: string;
+  kind: BookGameKind;
+  prompt: Bi;
+  picture: string | null;
+  display: string | null;
+  /** Sanash uchun rasmlar guruhlari (matematika): har guruhda `n` ta bir xil rasm. */
+  counts?: { emoji: string; n: number }[] | null;
+  /** Guruhlar orasidagi amal belgisi («+»), bo‘lmasa guruhlar yonma-yon solishtiriladi. */
+  op?: string | null;
+  options: (Bi & { emoji?: string })[];
+};
 export type BookAnswer = { correct: boolean; correctIndex: number; explanation: Bi };
