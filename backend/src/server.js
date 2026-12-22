@@ -532,8 +532,29 @@ app.get("/api/curriculum", async (_req, res) => {
   });
 });
 
+// Bazaga ulanish xatosining turi (maxfiy ma’lumotsiz) — Vercel sozlamalaridagi muammoni tez topish uchun
+const DB_HINTS = {
+  "28P01": "Baza paroli noto‘g‘ri — DATABASE_URL ni tekshiring",
+  "28000": "Ulanish rad etildi — ehtimol SSL kerak: DATABASE_SSL=true",
+  "3D000": "Bunday baza yo‘q — DATABASE_URL dagi baza nomini tekshiring",
+  ECONNREFUSED: "Bazaga ulanib bo‘lmadi — DATABASE_URL o‘rnatilmagan bo‘lishi mumkin",
+  ENOTFOUND: "Baza manzili topilmadi — DATABASE_URL dagi host noto‘g‘ri",
+  ETIMEDOUT: "Bazaga ulanish vaqti tugadi",
+  SELF_SIGNED_CERT_IN_CHAIN: "SSL sertifikati muammosi — DATABASE_SSL=true",
+};
 app.get("/api/health", async (_req, res) => {
-  await pool.query("SELECT 1");
+  try {
+    await pool.query("SELECT 1");
+  } catch (err) {
+    const code = err?.code ?? (/ssl|insecure/i.test(err?.message ?? "") ? "28000" : "unknown");
+    console.error("Health: bazaga ulanib bo‘lmadi:", code, err?.message);
+    return res.status(503).json({
+      ok: false,
+      db: code,
+      hint: DB_HINTS[code] ?? "Bazaga ulanib bo‘lmadi — Vercel loglarini tekshiring",
+      config: { databaseUrl: Boolean(process.env.DATABASE_URL), databaseSsl: process.env.DATABASE_SSL ?? null, jwtSecret: Boolean(process.env.JWT_SECRET) },
+    });
+  }
   res.json({ ok: true, grades: GRADES, subjects: SUBJECTS });
 });
 
