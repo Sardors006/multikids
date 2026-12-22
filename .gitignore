@@ -20,3 +20,5 @@ skills/
 
 # Tayyor 3D modellar faqat mahalliy (GitHub/Vercel ga chiqmaydi)
 frontend/public/models/*.glb
+# Sport mashina — o‘zimizning qahramon, internetdagi saytda ham 3D ko‘rinishi uchun repoga kiradi
+!frontend/public/models/sportcar.glb
