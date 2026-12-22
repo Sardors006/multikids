@@ -156,6 +156,9 @@ export function publicUser(user, child) {
       levelCeilXp: ceil,
       streak: child.current_streak,
       bestStreak: child.best_streak,
+      // Ota-ona sozlamalari: yopilgan fanlar bola sahifalarida ko‘rinmaydi, ustuvor fan ajratib ko‘rsatiladi
+      hiddenSubjects: child.hidden_subjects ?? [],
+      focusSubject: child.focus_subject ?? null,
     },
   };
 }

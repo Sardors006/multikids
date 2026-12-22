@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { Flame, Info, Lock, Medal, Settings, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Field, Ico, PageLoader } from "@/components/ui";
 import { GRADES, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
-import { api, ApiError, childStore, parentStore } from "@/lib/api";
+import { api, ApiError, childStore, isPending, parentStore, waitApproval } from "@/lib/api";
 import { dateLocale, useI18n } from "@/lib/i18n";
 import { useAuth, useRequireUser } from "@/lib/auth";
+import { ParentTools } from "@/components/parent/ParentTools";
 
 type Overview = {
   child: { id: string; name: string; grade: number | null; subject: string | null; level: number; xp: number; balance: number; streak: number; bestStreak: number };
@@ -38,7 +39,16 @@ function PinGate({ hasPin, onUnlocked }: { hasPin: boolean; onUnlocked: () => vo
     setBusy(true);
     setError("");
     try {
-      if (creating) await api("/api/parent/pin", { method: "POST", body: { pin, password: String(fd.get("password") ?? "") } });
+      if (creating) {
+        const set = await api<unknown>("/api/parent/pin", { method: "POST", body: { pin, password: String(fd.get("password") ?? "") } });
+        // Telegram ulangan bo‘lsa — PIN faqat ota-onaning Telegram'idagi ✅ bilan almashadi
+        if (isPending(set)) {
+          setError(t("Telegram'ga tasdiqlash so‘rovi yuborildi. «✅ Ruxsat berish»ni bosing…"));
+          const st = await waitApproval(set.approvalId);
+          if (st !== "approved") throw new Error(st === "denied" ? t("Telegram'da rad etildi — PIN o‘zgarmadi") : t("Tasdiqlash muddati tugadi"));
+          setError("");
+        }
+      }
       const r = await api<{ parentToken: string; expiresIn: number }>("/api/parent/verify", { method: "POST", body: { pin } });
       parentStore.set(r.parentToken, r.expiresIn);
       onUnlocked();
@@ -174,8 +184,14 @@ function Manage({ kids, onChanged, onLocked }: { kids: Kid[]; onChanged: () => v
           const fd = new FormData(e.currentTarget);
           const form = e.currentTarget;
           run("pin", async () => {
-            await api("/api/parent/pin", { method: "POST", body: { pin: String(fd.get("pin") ?? ""), password: String(fd.get("password") ?? "") } });
+            const r = await api<unknown>("/api/parent/pin", { method: "POST", body: { pin: String(fd.get("pin") ?? ""), password: String(fd.get("password") ?? "") } });
             form.reset();
+            if (isPending(r)) {
+              setMsg({ tone: "info", text: t("Telegram'da tasdiqlang: «✅ Ruxsat berish»…") });
+              const st = await waitApproval(r.approvalId);
+              setMsg({ tone: "info", text: st === "approved" ? t("PIN-kod almashtirildi") : st === "denied" ? t("Telegram'da rad etildi — PIN o‘zgarmadi") : t("Tasdiqlash muddati tugadi") });
+              return;
+            }
             setMsg({ tone: "info", text: t("PIN-kod almashtirildi") });
           });
         }}
@@ -335,6 +351,8 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
               } hint={t("eng uzun: {n} kun", { n: data.child.bestStreak })} />
           </section>
 
+          <ParentTools childId={selected} childName={kids.find((k) => k.id === selected)?.name ?? ""} onLocked={onLocked} />
+
           <Card>
             <h2 className="mb-2 text-xl font-black text-blue-950">
               <Ico icon={TrendingUp} className="text-blue-600" /> {t("Aniqlik dinamikasi")}
@@ -437,18 +455,23 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
 
           <Card>
             <h2 className="mb-2 text-xl font-black text-blue-950">
-              <Ico icon={Medal} className="text-amber-500" /> {t("Yutuqlar")}
+              <Ico icon={Medal} className="text-amber-500" /> {t("Yutuqlar tarixi")}
             </h2>
             {data.achievements.length === 0 ? (
               <p className="text-slate-500">{t("Hali yutuq yo‘q.")}</p>
             ) : (
-              <ul className="flex flex-wrap gap-2 p-0">
+              // Vaqt chizig‘i: eng yangisi tepada
+              <ol className="relative ml-3 space-y-3 border-l-2 border-amber-200 p-0 pl-5">
                 {data.achievements.map((a) => (
-                  <li key={a.id} className="list-none rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800">
-                    {t(a.title)} · {fmtDate(a.unlockedAt, dateLocale(locale))}
+                  <li key={a.id} className="relative list-none">
+                    <span className="absolute -left-[1.85rem] top-0.5 grid size-5 place-items-center rounded-full bg-amber-400 ring-4 ring-white">
+                      <Ico icon={Medal} className="!size-3 text-white" />
+                    </span>
+                    <p className="font-black text-slate-800">{t(a.title)}</p>
+                    <p className="text-xs font-bold text-slate-500">{fmtDate(a.unlockedAt, dateLocale(locale))}</p>
                   </li>
                 ))}
-              </ul>
+              </ol>
             )}
           </Card>
 
@@ -462,7 +485,9 @@ function Dashboard({ onLocked }: { onLocked: () => void }) {
         </>
       )}
 
-      <Manage kids={kids} onChanged={() => loadKids().catch((e) => setError(e.message))} onLocked={onLocked} />
+      <div className="no-print">
+        <Manage kids={kids} onChanged={() => loadKids().catch((e) => setError(e.message))} onLocked={onLocked} />
+      </div>
     </div>
   );
 }

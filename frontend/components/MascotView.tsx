@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CHARACTER_BY_ID, rewardLook } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 import type { MascotProps, Mood } from "./three/Mascot";
@@ -58,13 +58,24 @@ export function MascotView(props: MascotProps & { className?: string; compact?: 
     return () => mq.removeEventListener("change", on);
   }, []);
 
+  // Ekrandan chiqib ketganda 3D sahna chizishni to‘xtatadi (protsessor va batareyani tejaydi)
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "120px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const c = CHARACTER_BY_ID[props.id];
   return (
-    <div className={`relative ${props.className ?? ""}`} aria-label={`${t(c.name)}: ${t(MOOD_LABEL[props.mood])}`} role="img">
+    <div ref={box} className={`relative ${props.className ?? ""}`} aria-label={`${t(c.name)}: ${t(MOOD_LABEL[props.mood])}`} role="img">
       {webgl === null ? (
         <SceneLoading />
       ) : webgl ? (
-        <MascotScene {...props} reducedMotion={props.reducedMotion ?? reduced} />
+        <MascotScene {...props} reducedMotion={props.reducedMotion ?? reduced} paused={!visible} />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
           <MascotAvatar character={c} size={140} />

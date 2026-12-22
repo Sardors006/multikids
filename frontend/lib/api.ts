@@ -26,6 +26,9 @@ export type ChildInfo = {
   levelCeilXp: number;
   streak: number;
   bestStreak: number;
+  /** Ota-ona yopgan fanlar va ustuvor fan */
+  hiddenSubjects?: Subject[];
+  focusSubject?: Subject | null;
 };
 export type User = { id: string; name: string; email: string; profile: Profile; createdAt: string; child?: ChildInfo; needsConsent?: boolean; features?: { hints: boolean } };
 
@@ -112,7 +115,8 @@ export type Progress = {
 };
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  /** code — maxsus holat: "daily-limit", "quiet-hours", "subject-hidden" (bola uchun alohida ekran) */
+  constructor(message: string, public status: number, public code?: string) {
     super(message);
   }
 }
@@ -197,9 +201,46 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     throw new ApiError(tr("Server bilan bog‘lanib bo‘lmadi. Backend ishga tushirilganini tekshiring."), 0);
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(tr(data.error || "Kutilmagan xatolik yuz berdi"), res.status);
+  if (!res.ok) throw new ApiError(tr(data.error || "Kutilmagan xatolik yuz berdi"), res.status, data.code);
   return data as T;
 }
+
+// --- Ota-ona vositalari ---
+/** Telegram'da tasdiqlash kutilayotgan javob (202). */
+export type Pending = { pending: true; approvalId: string };
+export const isPending = (r: unknown): r is Pending => typeof r === "object" && r !== null && (r as Pending).pending === true;
+
+/** Ota-ona Telegram'da ✅/❌ bosguncha kutadi (15 daqiqagacha). */
+export async function waitApproval(id: string, signal?: { cancelled: boolean }): Promise<"approved" | "denied" | "expired"> {
+  for (let i = 0; i < 450; i++) {
+    if (signal?.cancelled) return "expired";
+    const r = await api<{ status: string }>(`/api/parent/approvals/${id}`).catch(() => ({ status: "pending" }));
+    if (r.status !== "pending") return r.status as "approved" | "denied" | "expired";
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  return "expired";
+}
+export type TelegramStatus = { configured: boolean; linked: boolean; name: string | null; linkedAt: string | null; botUsername: string | null };
+export type ParentSettings = { dailyGoalMin: number | null; dailyLimitMin: number | null; allowedFrom: number | null; allowedTo: number | null; hiddenSubjects: Subject[]; focusSubject: Subject | null };
+export type ParentGoal = { id: string; reward: string; targetTests: number; minAccuracy: number; progress: number; done: boolean; endsAt: string; expired: boolean };
+export type ParentMessage = { id: string; text: string; sticker: string | null; createdAt: string; seenAt?: string | null };
+export type WeekStats = { tests: number; minutes: number; accuracy: number | null };
+export type ParentInsights = {
+  weekly: { current: WeekStats; previous: WeekStats; bestSubject: { subject: Subject; accuracy: number } | null; hardestSubject: { subject: Subject; accuracy: number } | null; daily: { day: string; minutes: number; tests: number }[] };
+  weak: { subject: Subject; grade: number; testId: string; testTitle: string; accuracy: number; attempts: number; mistakes: number; suggestion: string; lastAt: string }[];
+  visits: { day: string; device: "phone" | "tablet" | "desktop"; firstAt: string; lastAt: string; hits: number }[];
+  goals: ParentGoal[];
+  messages: ParentMessage[];
+  compare: { id: string; name: string; grade: number | null; level: number; streak: number; tests: number; minutes: number; accuracy: number | null }[];
+  settings: ParentSettings;
+  stickers: string[];
+};
+export type ChildExtras = {
+  access: { blocked: "daily-limit" | "quiet-hours" | "paused" | null; todayMinutes: number; goalMinutes: number | null; limitMinutes: number | null; allowedFrom: number | null; allowedTo: number | null };
+  focusSubject: Subject | null;
+  messages: ParentMessage[];
+  goals: ParentGoal[];
+};
 // --- Darsliklar --- (matnlar ikki tilda keladi: { uz, ru })
 export type Bi = { uz: string; ru: string };
 export type Book = { id: string; title: Bi; part: Bi | null; grade: number; subject: Subject; authors: string; total: number; topics: number };

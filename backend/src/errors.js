@@ -1,7 +1,9 @@
 export class ApiError extends Error {
-  constructor(status, message) {
+  /** code — mijoz maxsus ekran ko‘rsatishi uchun (masalan, "daily-limit", "quiet-hours", "subject-hidden"). */
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    if (code) this.code = code;
   }
 }
 

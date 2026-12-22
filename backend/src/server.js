@@ -16,6 +16,14 @@ import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWe
 import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
 import { listBooks, searchTopics, startBookQuiz, checkBookAnswer } from "./books/index.js";
+import {
+  STICKERS, recordVisit, assertCanStudy, settingsOf, updateSettings, weeklyReport, weakAreas, visits, compareChildren,
+  listGoals, createGoal, deleteGoal, sendMessage, listMessages, markMessageSeen, childExtras, emailWeeklyReport, personOf,
+} from "./parentTools.js";
+import {
+  handleUpdate, webhookSecret, createLinkUrl, telegramStatus, unlinkTelegram, isRelaxing, describeChange, linkedChat, requestApproval,
+  approvalStatus, requestPinChange, notifyPinFail, afterStudy, weeklyDigest,
+} from "./telegram.js";
 const PORT = Number(process.env.PORT) || 4000;
 const CLIENT_ORIGIN = (process.env.CLIENT_ORIGIN || "http://localhost:3000,https://multikids-q7zt.vercel.app").split(",").map((s) => s.trim());
 const MASCOTS = [
@@ -46,6 +54,12 @@ async function freshChild(child) {
   const patch = {};
   // Avval tanlangan fan endi bu sinfda o‘qitilmasa (masalan, 1-sinfda rus tili), sinfning birinchi faniga o‘tadi.
   if (child.subject && !isOffered(child.grade, child.subject)) patch.subject = child.subject = subjectsForGrade(child.grade)[0];
+  // Ota-ona yopgan fan tanlangan bo‘lsa — ochiq birinchi fanga o‘tadi
+  const hidden = child.hidden_subjects ?? [];
+  if (child.subject && hidden.includes(child.subject)) {
+    const open = subjectsForGrade(child.grade).find((x) => !hidden.includes(x));
+    if (open) patch.subject = child.subject = open;
+  }
   if (child.mascot && !MASCOTS.includes(child.mascot)) patch.mascot = child.mascot = replacementMascot(child.mascot, child.gender);
   if (Object.keys(patch).length) await updateChild(child.id, patch);
   return child;
@@ -89,6 +103,8 @@ async function auth(req, _res, next) {
   if (!user || user.token_version !== payload.tv) throw new ApiError(401, "Sessiya yaroqsiz, qaytadan kiring");
   req.user = user;
   req.child = await freshChild(await resolveChild(user.id, req.headers["x-child-id"]));
+  // Kirish tarixi (ota-ona bo‘limi so‘rovlari hisoblanmaydi); xato bo‘lsa so‘rov to‘xtamaydi
+  if (!req.path.startsWith("/api/parent")) recordVisit(req.child, req.headers["user-agent"]).catch((e) => console.error("Kirish tarixi yozilmadi:", e.message));
   next();
 }
 
@@ -276,6 +292,7 @@ const startSchema = z.object({
 app.post("/api/quiz/start", auth, requireConsent, async (req, res) => {
   const parsed = startSchema.safeParse(req.body);
   if (!parsed.success) throw bad("Sinf yoki fan noto‘g‘ri");
+  await assertCanStudy(req.child, parsed.data.subject); // kunlik limit, dam olish soatlari, yopilgan fan
   res.json(await startQuiz(req.child, parsed.data));
 });
 
@@ -301,7 +318,10 @@ app.post("/api/quiz/:id/hint", auth, requireConsent, rateLimit("hint", 60, 3600)
 });
 
 app.post("/api/quiz/:id/finish", auth, async (req, res) => {
-  res.json(await finishQuiz(req.child, req.params.id));
+  const out = await finishQuiz(req.child, req.params.id);
+  // Ota-onaga Telegram xabarnomasi (maqsad bajarildi, limitga yetdi...) — javobni kutdirmaydi
+  afterStudy(req.child).catch((e) => console.error("Telegram xabarnomasi yuborilmadi:", e.message));
+  res.json(out);
 });
 
 // --- Natijalar ---
@@ -312,15 +332,19 @@ app.get("/api/tests", auth, async (req, res) => {
   res.json({ tests: await listTests(req.child, parsed.data) });
 });
 // --- Darsliklar: maktab darsliklarining har bir darsi bo‘yicha mashqlar (matnlar { uz, ru }) ---
-app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks(req.child.grade) }));
+const visibleTo = (child) => (x) => !(child.hidden_subjects ?? []).includes(x.subject); // ota-ona yopgan fanlar ko‘rinmaydi
+app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks(req.child.grade).filter(visibleTo(req.child)) }));
 app.get("/api/books/search", auth, async (req, res) => {
   const parsed = z.object({ subject: z.enum(SUBJECTS).optional(), book: z.string().max(40).optional(), q: z.string().max(60).optional() }).safeParse(req.query);
   if (!parsed.success) throw bad("Qidiruv so‘rovi noto‘g‘ri");
-  res.json({ topics: searchTopics({ ...parsed.data, grade: req.child.grade }) });
+  const hiddenBooks = new Set(listBooks(req.child.grade).filter((b) => !visibleTo(req.child)(b)).map((b) => b.id));
+  res.json({ topics: searchTopics({ ...parsed.data, grade: req.child.grade }).filter((x) => !hiddenBooks.has(x.bookId)) });
 });
 app.get("/api/books/topics/:topic/quiz", auth, async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.slice(0, 60) : "";
-  res.json(startBookQuiz(req.params.topic, { q, grade: req.child.grade }));
+  const quiz = startBookQuiz(req.params.topic, { q, grade: req.child.grade });
+  await assertCanStudy(req.child, quiz.book?.subject);
+  res.json(quiz);
 });
 const bookAnswerSchema = z.object({ quizId: z.string().uuid(), questionId: z.string().max(80), answer: z.number().int() });
 app.post("/api/books/answer", auth, async (req, res) => {
@@ -353,6 +377,11 @@ const pinSchema = z.string().regex(/^\d{4,6}$/, "PIN-kod 4–6 raqamdan iborat b
 app.post("/api/parent/pin", auth, rateLimit("pin-set", 10, 3600), async (req, res) => {
   const parsed = z.object({ pin: pinSchema, password: z.string().min(1, "Parolni kiriting") }).safeParse(req.body);
   if (!parsed.success) throw bad(parsed.error.issues[0].message);
+  // PIN allaqachon bor va Telegram ulangan bo‘lsa — almashtirish faqat Telegram'dagi ✅ bilan (bola PIN/parolni bilsa ham)
+  if ((await pinStatus(req.user.id)).hasPin && (await linkedChat(req.user.id))) {
+    if (!(await bcrypt.compare(parsed.data.password, req.user.password_hash))) throw new ApiError(401, "Parol noto‘g‘ri");
+    return res.status(202).json({ pending: true, approvalId: await requestPinChange(req.user, parsed.data.pin) });
+  }
   await setPin(req.user, parsed.data);
   res.json({ ok: true });
 });
@@ -362,7 +391,10 @@ app.post("/api/parent/verify", auth, async (req, res) => {
   if (!parsed.success) throw bad(parsed.error.issues[0].message);
   const key = `pin:${req.user.id}`;
   await limit(key, 5, 900, "PIN-kod juda ko‘p marta noto‘g‘ri kiritildi. 15 daqiqadan keyin urinib ko‘ring.");
-  if (!(await checkPin(req.user, parsed.data.pin))) throw new ApiError(401, "PIN-kod noto‘g‘ri");
+  if (!(await checkPin(req.user, parsed.data.pin))) {
+    notifyPinFail(req.user).catch((e) => console.error("PIN ogohlantirishi yuborilmadi:", e.message));
+    throw new ApiError(401, "PIN-kod noto‘g‘ri");
+  }
   await resetLimit(key);
   const expiresIn = 15 * 60;
   res.json({ parentToken: jwt.sign({ sub: req.user.id, scope: "parent", tv: req.user.token_version }, jwtSecret(), { expiresIn }), expiresIn });
@@ -370,6 +402,106 @@ app.post("/api/parent/verify", auth, async (req, res) => {
 
 app.get("/api/parent/overview", auth, parentOnly, async (req, res) => {
   res.json(await overview(req.user.id, req.query.child ?? req.child.id, req.child.locale));
+});
+
+// --- Ota-ona vositalari: hisobot, zaif tomonlar, sozlamalar, mukofot, xabarlar, kirish tarixi ---
+app.get("/api/parent/insights", auth, parentOnly, async (req, res) => {
+  const { child, ids } = await personOf(req.user.id, req.query.child ?? req.child.id);
+  const [weekly, weak, visitList, goals, messages, compare] = await Promise.all([
+    weeklyReport(ids, child.timezone), weakAreas(ids), visits(child), listGoals(child), listMessages(child), compareChildren(req.user.id),
+  ]);
+  res.json({ weekly, weak, visits: visitList, goals, messages, compare, settings: settingsOf(child), stickers: STICKERS });
+});
+
+const hourSchema = z.number().int().min(0).max(24).nullable();
+const settingsSchema = z.object({
+  child: z.string().uuid(),
+  dailyGoalMin: z.number().int().min(5).max(180).nullable(),
+  dailyLimitMin: z.number().int().min(5).max(240).nullable(),
+  allowedFrom: hourSchema,
+  allowedTo: hourSchema,
+  hiddenSubjects: z.array(z.enum(SUBJECTS)).max(SUBJECTS.length),
+  focusSubject: z.enum(SUBJECTS).nullable(),
+});
+app.put("/api/parent/settings", auth, parentOnly, async (req, res) => {
+  const parsed = settingsSchema.safeParse(req.body);
+  if (!parsed.success) throw bad("Sozlamalar noto‘g‘ri");
+  const s = parsed.data;
+  if ((s.allowedFrom == null) !== (s.allowedTo == null) || (s.allowedFrom != null && s.allowedFrom === s.allowedTo)) throw bad("Ruxsat etilgan soatlarning boshi va oxirini to‘g‘ri tanlang");
+  if (s.allowedFrom === 24) throw bad("Boshlanish soati 0–23 oralig‘ida bo‘lsin");
+  if (s.allowedTo === 0) s.allowedTo = 24;
+  if (s.dailyGoalMin && s.dailyLimitMin && s.dailyGoalMin > s.dailyLimitMin) throw bad("Kunlik maqsad limitdan katta bo‘lmasin");
+  if (s.focusSubject && s.hiddenSubjects.includes(s.focusSubject)) throw bad("Ustuvor fan yopilgan fanlar ichida bo‘lmasin");
+  // Telegram ulangan bo‘lsa: bolaga ko‘proq erkinlik beradigan o‘zgarish faqat ota-onaning Telegram'idagi ✅ bilan
+  const { child } = await personOf(req.user.id, s.child);
+  const old = settingsOf(child);
+  if (isRelaxing(old, s) && (await linkedChat(req.user.id))) {
+    const { child: _c, ...payload } = s;
+    const approvalId = await requestApproval(req.user.id, { childId: child.id, kind: "settings", payload, summary: describeChange(old, payload), childName: child.name });
+    return res.status(202).json({ pending: true, approvalId });
+  }
+  res.json({ settings: await updateSettings(req.user.id, s.child, s) });
+});
+
+const goalSchema = z.object({
+  child: z.string().uuid(),
+  reward: z.string().trim().min(2, "Mukofotni yozing").max(80),
+  targetTests: z.number().int().min(1).max(50),
+  minAccuracy: z.number().int().min(0).max(100),
+  days: z.number().int().min(1).max(60),
+});
+app.post("/api/parent/goals", auth, parentOnly, async (req, res) => {
+  const parsed = goalSchema.safeParse(req.body);
+  if (!parsed.success) throw bad(parsed.error.issues[0].message);
+  res.json({ goals: await createGoal(req.user.id, parsed.data.child, parsed.data) });
+});
+app.delete("/api/parent/goals/:id", auth, parentOnly, async (req, res) => {
+  await deleteGoal(req.user.id, req.params.id);
+  res.json({ ok: true });
+});
+
+const messageSchema = z.object({ child: z.string().uuid(), text: z.string().trim().min(1, "Xabar yozing").max(140), sticker: z.enum(STICKERS).nullable().optional() });
+app.post("/api/parent/messages", auth, parentOnly, rateLimit("parent-msg", 30, 3600), async (req, res) => {
+  const parsed = messageSchema.safeParse(req.body);
+  if (!parsed.success) throw bad(parsed.error.issues[0].message);
+  res.json({ messages: await sendMessage(req.user.id, parsed.data.child, parsed.data) });
+});
+
+// --- Telegram ---
+app.get("/api/parent/telegram", auth, parentOnly, async (req, res) => res.json(await telegramStatus(req.user.id)));
+app.post("/api/parent/telegram/link", auth, parentOnly, rateLimit("tg-link", 20, 3600), async (req, res) => res.json(await createLinkUrl(req.user.id)));
+app.delete("/api/parent/telegram", auth, parentOnly, async (req, res) => {
+  await unlinkTelegram(req.user.id);
+  res.json({ ok: true });
+});
+app.get("/api/parent/approvals/:id", auth, async (req, res) => res.json(await approvalStatus(req.user.id, req.params.id)));
+
+// Telegram webhook: so‘rov Telegram'dan kelganini maxfiy sarlavha orqali tekshiramiz
+app.post("/api/telegram/webhook", async (req, res) => {
+  if (req.headers["x-telegram-bot-api-secret-token"] !== webhookSecret()) return res.status(403).json({ error: "forbidden" });
+  try {
+    await handleUpdate(req.body ?? {});
+  } catch (err) {
+    console.error("Telegram update xatosi:", err.message);
+  }
+  res.json({ ok: true });
+});
+
+// Haftalik hisobot (Vercel Cron: yakshanba 19:00 Toshkent). CRON_SECRET bilan himoyalangan.
+app.get("/api/telegram/weekly", async (req, res) => {
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(403).json({ error: "forbidden" });
+  res.json(await weeklyDigest());
+});
+
+app.post("/api/parent/report/email", auth, parentOnly, rateLimit("report-mail", 5, 3600), async (req, res) => {
+  res.json(await emailWeeklyReport(req.user, String(req.body?.child ?? req.child.id)));
+});
+
+// Bola uchun: bugungi vaqt va cheklovlar, ota-ona xabarlari va mukofot maqsadi
+app.get("/api/me/extras", auth, async (req, res) => res.json(await childExtras(req.child)));
+app.post("/api/me/messages/:id/seen", auth, async (req, res) => {
+  await markMessageSeen(req.child, req.params.id);
+  res.json({ ok: true });
 });
 
 app.delete("/api/parent/children/:id", auth, parentOnly, async (req, res) => {
@@ -406,7 +538,7 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use((err, req, res, _next) => {
-  if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });
+  if (err instanceof ApiError) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
   if (err instanceof ConfigError) {
     console.error(err.message);
     return res.status(500).json({ error: "Server noto‘g‘ri sozlangan. Administrator JWT_SECRET ni tekshirsin." });

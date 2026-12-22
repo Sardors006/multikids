@@ -74,7 +74,8 @@ export default function Onboarding() {
   const p = user.profile;
   const afterGender: Step | "done" = !p.mascot ? "character" : !p.grade ? "grade" : !p.subject ? "subject" : "done";
   const gradeIds = curriculum.grades();
-  const subjectList = curriculum.subjects(grade);
+  // Ota-ona yopgan fanlar tanlovda ko‘rinmaydi
+  const subjectList = curriculum.subjects(grade).filter((x) => !(user?.child?.hiddenSubjects ?? []).includes(x.id));
 
   return (
     <>

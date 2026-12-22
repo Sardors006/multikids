@@ -60,6 +60,7 @@ export async function startTestDb() {
   process.env.MULTIKIDS_NO_LISTEN = "1";
   process.env.RATE_LIMIT_MAX = "10000";
   process.env.MAIL_TRANSPORT = "json"; // xatlar yuborilmaydi, sinovda xotirada saqlanadi
+  process.env.TELEGRAM_TRANSPORT = "memory"; // Telegram xabarlari yuborilmaydi (.env da token bo‘lsa ham)
   const { migrate } = await import("../scripts/migrate.js");
   const { seed } = await import("../scripts/seed.js");
   await migrate(() => {});

@@ -12,7 +12,9 @@
     "db:seed": "node scripts/seed.js",
     "db:import": "node scripts/import-json.js",
     "images": "node scripts/make-images.js",
-    "games": "node scripts/generate-book-games.js"
+    "games": "node scripts/generate-book-games.js",
+    "bot:poll": "node scripts/telegram-poll.js",
+    "bot:setup": "node scripts/telegram-setup.js"
   },
   "keywords": [],
   "author": "",

@@ -157,6 +157,7 @@ export async function deleteChild(userId, childId, confirmName) {
     // O‘quvchi (barcha sinf profillari) soniga qaraymiz
     if (new Set(rows.map((r) => r.person_id)).size === 1) throw new ApiError(409, "Oxirgi profilni o‘chirib bo‘lmaydi. Kerak bo‘lsa, akkauntni o‘chiring.");
     if (String(confirmName ?? "").trim().toLowerCase() !== child.name.trim().toLowerCase()) throw new ApiError(400, "Tasdiqlash uchun bolaning ismini aynan kiriting");
+    for (const t of ["parent_goals", "parent_messages", "child_visits"]) await c.query(`DELETE FROM ${t} WHERE person_id = $1`, [child.person_id]);
     await c.query("DELETE FROM children WHERE person_id = $1 AND parent_id = $2", [child.person_id, userId]);
   });
 }

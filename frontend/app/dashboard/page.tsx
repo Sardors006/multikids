@@ -10,6 +10,7 @@ import { MascotView } from "@/components/MascotView";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { CHARACTER_BY_ID, rewardLook, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
 import { api, type Progress } from "@/lib/api";
+import { ParentCorner, ParentMessageModal, useChildExtras } from "@/components/ChildExtras";
 import { useRequireUser } from "@/lib/auth";
 
 export default function Dashboard() {
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const user = useRequireUser();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState("");
+  const extras = useChildExtras();
 
   useEffect(() => {
     if (!user) return;
@@ -51,6 +53,8 @@ export default function Dashboard() {
             <p className="mt-1 text-lg text-slate-600">{t("Bugun nimalarni o‘rganamiz?")}</p>
           </motion.div>
           {error && <Alert>{error}</Alert>}
+          {extras.data && <ParentCorner data={extras.data} currentSubject={subject} />}
+          {extras.data && extras.data.messages.length > 0 && <ParentMessageModal data={extras.data} onSeen={extras.reload} />}
 
           {child && (
             <Card className="p-4!">

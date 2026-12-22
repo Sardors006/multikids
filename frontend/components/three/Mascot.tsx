@@ -21,7 +21,7 @@ export function Mascot(props: MascotProps) {
   if (isVehicle(c)) {
     if (!glb) return <VehicleMascot {...props} />;
     return (
-      <GlbBoundary fallback={<VehicleMascot {...props} />}>
+      <GlbBoundary key={props.id} fallback={<VehicleMascot {...props} />}>
         <Suspense fallback={null}>
           <SportCar {...props} />
         </Suspense>
@@ -31,7 +31,7 @@ export function Mascot(props: MascotProps) {
   if (glb === null) return null;
   if (!glb) return <HeroMascot {...props} />;
   return (
-    <GlbBoundary fallback={<HeroMascot {...props} />}>
+    <GlbBoundary key={props.id} fallback={<HeroMascot {...props} />}>
       <Suspense fallback={null}>
         <GlbModel {...props} />
       </Suspense>

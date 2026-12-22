@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronsUp, CircleCheckBig, Dumbbell, Flame, Gift, Lightbulb, Lock, Medal, Play, Search, Sparkles, Star, Timer, Trophy, X, type LucideIcon } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Ico, PageLoader, btnClass } from "@/components/ui";
+import { REST_CODES, RestScreen } from "@/components/ChildExtras";
 import { MascotView } from "@/components/MascotView";
 import type { Mood, Reaction } from "@/components/three/Mascot";
 import { rewardLook, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
@@ -161,6 +162,8 @@ export default function QuizPage() {
   const [result, setResult] = useState<QuizResult | null>(null);
   const [review, setReview] = useState(false);
   const [error, setError] = useState("");
+  // Ota-ona cheklovi (kunlik limit, dam olish soati, yopilgan fan) — alohida ekran
+  const [rest, setRest] = useState<{ code: string; message: string } | null>(null);
   const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inFlight = useRef(false);
 
@@ -260,7 +263,8 @@ export default function QuizPage() {
       if (!s.question) await finish(s.sessionId);
       setMoodFor("thinking", 1400);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Testni boshlab bo‘lmadi"));
+      if (e instanceof ApiError && e.code && REST_CODES.has(e.code)) setRest({ code: e.code, message: e.message });
+      else setError(e instanceof Error ? e.message : t("Testni boshlab bo‘lmadi"));
     }
   }, [user, setMoodFor, finish, t]);
 
@@ -349,6 +353,15 @@ export default function QuizPage() {
   }
 
   if (!user) return <PageLoader />;
+  if (rest)
+    return (
+      <>
+        <AppHeader />
+        <main className="flex-1 px-4">
+          <RestScreen code={rest.code} message={rest.message} />
+        </main>
+      </>
+    );
   const subj = SUBJECT_BY_ID[user.profile.subject!];
   const levelNo = result?.testId?.startsWith("level-") ? Number(result.testId.slice(6)) : 0;
   const nextLevel: TestId | null = result && levelNo > 0 && levelNo < 5 && result.accuracy >= 60 ? (`level-${levelNo + 1}` as TestId) : null;

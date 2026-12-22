@@ -201,3 +201,25 @@ html[data-theme="dark"] .text-lime-800 {
 html[data-theme="dark"] .text-blue-100 {
   color: #e6f1ea;
 }
+
+/* Ota-ona hisobotini PDF qilib saqlash (brauzerda Chop etish → PDF): menyu, tugmalar va bezaklar yashiriladi */
+@media print {
+  .app-sidebar,
+  .no-print,
+  header,
+  nav,
+  button {
+    display: none !important;
+  }
+  body::before,
+  body::after {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-block {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+}

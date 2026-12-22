@@ -162,7 +162,8 @@ function ProfileForm() {
   const grade = user!.profile.grade!;
   const [subject, setSubject] = useState<Subject>(user!.profile.subject!);
   const curriculum = useCurriculum();
-  const subjectOptions = curriculum.subjects(grade);
+  // Ota-ona yopgan fanlar tanlovda ko‘rinmaydi
+  const subjectOptions = curriculum.subjects(grade).filter((x) => !(user?.child?.hiddenSubjects ?? []).includes(x.id));
   const [heroes, setHeroes] = useState<Map<string, HeroInfo>>(new Map());
   useEffect(() => {
     api<{ heroes: HeroInfo[] }>("/api/heroes")

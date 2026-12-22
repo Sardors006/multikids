@@ -6,7 +6,8 @@ import { ArrowLeft, BookOpen, Lock, Search, X } from "lucide-react";
 import { AppHeader, Alert, Card, Ico, PageLoader } from "@/components/ui";
 import { KidQuiz } from "@/components/KidQuiz";
 import { ChapterAccordion, LessonCard, ReviewBanner, lessonVisual, reviewTitle, shortTitle, useLessonProgress } from "@/components/LessonList";
-import { api, type Bi, type Book, type BookQuiz, type BookTopic, type User } from "@/lib/api";
+import { api, ApiError, type Bi, type Book, type BookQuiz, type BookTopic, type User } from "@/lib/api";
+import { REST_CODES, RestScreen } from "@/components/ChildExtras";
 import { useRequireUser } from "@/lib/auth";
 import { SUBJECTS, type Subject } from "@/lib/data";
 import { useBi, useT } from "@/lib/i18n";
@@ -29,6 +30,7 @@ export default function TextbooksPage() {
   const [quiz, setQuiz] = useState<BookQuiz | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rest, setRest] = useState<{ code: string; message: string } | null>(null);
 
   // Faqat o‘quvchining sinfiga mos darsliklar; sinf almashsa — qayta yuklanadi.
   const grade = user?.profile.grade ?? null;
@@ -57,13 +59,23 @@ export default function TextbooksPage() {
       setQuiz(await api<BookQuiz>(`/api/books/topics/${encodeURIComponent(topicId)}/quiz${q ? `?q=${encodeURIComponent(q)}` : ""}`));
       window.scrollTo({ top: 0 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Yuklab bo‘lmadi"));
+      if (e instanceof ApiError && e.code && REST_CODES.has(e.code)) setRest({ code: e.code, message: e.message });
+      else setError(e instanceof Error ? e.message : t("Yuklab bo‘lmadi"));
     } finally {
       setBusy(false);
     }
   }
 
   if (!user) return <PageLoader />;
+  if (rest)
+    return (
+      <>
+        <AppHeader />
+        <main className="flex-1 px-4">
+          <RestScreen code={rest.code} message={rest.message} />
+        </main>
+      </>
+    );
 
   if (quiz)
     return (
@@ -88,7 +100,7 @@ export default function TextbooksPage() {
         {error && <Alert>{error}</Alert>}
         {!books && !error && <PageLoader />}
         {books && books.length === 0 && <GradeLocked grade={grade} />}
-        {books && books.length > 0 && !subject && <SubjectModules books={books} grade={grade} onPick={setSubject} />}
+        {books && books.length > 0 && !subject && <SubjectModules books={books} grade={grade} hidden={user.child?.hiddenSubjects ?? []} onPick={setSubject} />}
         {books && subject && <TopicSearch user={user} subject={subject} books={books.filter((b) => b.subject === subject)} busy={busy} onBack={() => setSubject(null)} onStart={start} />}
       </main>
     </>
@@ -113,7 +125,7 @@ function GradeLocked({ grade }: { grade: number | null }) {
 /** Sinfda o‘qitilmaydigan fanlar darsliklar ro‘yxatida ko‘rsatilmaydi (1-sinfda rus tili yo‘q). */
 const NOT_TAUGHT: Partial<Record<number, Subject[]>> = { 1: ["russian"] };
 
-function SubjectModules({ books, grade, onPick }: { books: Book[]; grade: number | null; onPick: (s: Subject) => void }) {
+function SubjectModules({ books, grade, hidden, onPick }: { books: Book[]; grade: number | null; hidden: Subject[]; onPick: (s: Subject) => void }) {
   const t = useT();
   const bt = useBookText();
   return (
@@ -125,7 +137,7 @@ function SubjectModules({ books, grade, onPick }: { books: Book[]; grade: number
         <p className="mt-1 font-semibold text-slate-600">{t("Fanni tanlang, keyin darslikdagi mavzuni qidirib toping va savollarni yeching!")}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {SUBJECTS.filter((s) => !(grade && NOT_TAUGHT[grade]?.includes(s.id))).map((s) => {
+        {SUBJECTS.filter((s) => !(grade && NOT_TAUGHT[grade]?.includes(s.id)) && !hidden.includes(s.id)).map((s) => {
           const own = books.filter((b) => b.subject === s.id);
           const total = own.reduce((n, b) => n + b.total, 0);
           const topics = own.reduce((n, b) => n + b.topics, 0);

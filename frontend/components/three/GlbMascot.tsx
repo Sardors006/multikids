@@ -30,7 +30,8 @@ export function useGlbAvailable(id: MascotId): boolean | null {
       .then((r) => r.ok && !(r.headers.get("content-type") ?? "").includes("text/html"))
       .catch(() => false)
       .then((ok) => {
-        availability.set(id, ok);
+        // Faqat "bor" natijasi eslab qolinadi; vaqtincha yuklanmagan model keyingi safar qayta tekshiriladi
+        if (ok) availability.set(id, ok);
         if (live) setRes({ id, ok });
       });
     return () => {
