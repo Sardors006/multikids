@@ -45,7 +45,7 @@ test("darsliklar: har dars alohida mavzu, har savolda 2–3 ta har xil variant, 
 });
 
 test("1-sinf mini-o‘yinlari: harf va o‘qish darslari turiga qarab, savollar qisqa", () => {
-  const all = BOOKS.flatMap((b) => topicsOf(b).filter((x) => !x.review).map((x) => ({ ...x, book: b.id })));
+  const all = BOOKS.filter((b) => b.grade === 1).flatMap((b) => topicsOf(b).filter((x) => !x.review).map((x) => ({ ...x, book: b.id })));
   const kinds = (id) => new Set(all.find((x) => x.id === id).questions.map((q) => q.kind));
   assert.deepEqual([...kinds("alifbe-1.m")].sort(), ["case", "missing", "sound", "syllables"]);
   assert.ok(kinds("oqish-1-1.olkamda-qish").has("yesno") && kinds("oqish-1-1.olkamda-qish").has("riddle") && kinds("oqish-1-1.olkamda-qish").has("meaning"));
@@ -127,8 +127,40 @@ test("darsliklar faqat o‘quvchining sinfi uchun: 2-sinfda hozircha yopiq", asy
   assert.equal((await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).status, 403, "1-sinf darsligi yopiq");
 });
 
+test("4-sinf darsliklari: 10 ta kitob, barcha fanlar, savollar to‘g‘ri tuzilgan", async () => {
+  const g4 = BOOKS.filter((b) => b.grade === 4);
+  assert.equal(g4.length, 10, "4-sinf: 10 ta darslik");
+  assert.deepEqual([...new Set(g4.map((b) => b.subject))].sort(), ["english", "mathematics", "native-language", "natural-science", "reading", "russian"]);
+  for (const b of g4)
+    for (const tp of topicsOf(b)) {
+      assert.ok(tp.questions.length >= 4, `${tp.id}: savollar yetarli`);
+      for (const q of tp.review ? [] : tp.questions) {
+        const opts = q.options.map((o) => o.uz);
+        assert.equal(opts.length, 3, q.id);
+        assert.equal(new Set(opts).size, 3, `${q.id}: javoblar takrorlanmaydi`);
+        assert.ok(!opts.some((o) => /NaN|undefined|Infinity/.test(o)), q.id);
+      }
+    }
+  // Kasr va bo‘linish generatorlari to‘g‘ri hisoblaydi
+  const pct = topicsOf(g4.find((b) => b.id === "matematika-4-3")).find((x) => x.id.endsWith(".foiz"));
+  for (const q of pct.questions) {
+    const m = q.prompt.uz.match(/^(\d+) ning (\d+)% i/);
+    if (m) assert.equal(q.options[0].uz, String((+m[1] * +m[2]) / 100), q.id);
+  }
+
+  const { token } = await t.signup("books-grade4", { grade: 4, subject: "mathematics", mascot: "kitobdost" });
+  const list = (await t.call("GET", "/api/books", { token })).body.books;
+  assert.equal(list.length, 10);
+  assert.ok(list.every((b) => b.grade === 4));
+  const quiz = (await t.call("GET", "/api/books/topics/matematika-4-1.bolinish-3/quiz", { token })).body;
+  assert.equal(quiz.questions.length, 6);
+  assert.equal((await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).status, 403, "1-sinf darsligi yopiq");
+  const { token: t1 } = await t.signup("books-grade1-g4");
+  assert.equal((await t.call("GET", "/api/books/topics/rus-tili-4.leto/quiz", { token: t1 })).status, 403, "4-sinf darsligi 1-sinfga yopiq");
+});
+
 test("1-sinf matematika va tabiiy fanlar: hisob o‘yinlari to‘g‘ri, rasmlar bilan sanash", async () => {
-  const math = BOOKS.filter((b) => b.subject === "mathematics").flatMap((b) => topicsOf(b).filter((x) => !x.review));
+  const math = BOOKS.filter((b) => b.grade === 1 && b.subject === "mathematics").flatMap((b) => topicsOf(b).filter((x) => !x.review));
   assert.equal(math.length, 74, "74 ta matematika darsi");
   for (const tp of math)
     for (const q of tp.questions) {
@@ -139,7 +171,7 @@ test("1-sinf matematika va tabiiy fanlar: hisob o‘yinlari to‘g‘ri, rasmlar
         assert.equal(q.options[q.answer].uz, String(v), q.id);
       }
     }
-  const science = BOOKS.filter((b) => b.subject === "natural-science").flatMap((b) => topicsOf(b).filter((x) => !x.review));
+  const science = BOOKS.filter((b) => b.grade === 1 && b.subject === "natural-science").flatMap((b) => topicsOf(b).filter((x) => !x.review));
   assert.equal(science.length, 28, "28 ta tabiiy fanlar darsi");
   for (const tp of science) assert.deepEqual([...new Set(tp.questions.map((q) => q.kind))].sort(), ["choice", "riddle", "yesno"], tp.id);
 

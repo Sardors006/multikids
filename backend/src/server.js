@@ -30,7 +30,7 @@ const MASCOTS = [
   // o‘g‘il bolalar uchun
   "kosmonavt", "robodino", "futbolayiq", "ekskavator", "ninjamushuk", "minioncha", "sportcar",
   // qiz bolalar uchun
-  "bulutcha", "malikacha", "malikatulki", "qoziqorin", "pegas", "asalari",
+  "bulutcha", "malikacha", "muzmalika", "malikatulki", "qoziqorin", "pegas", "asalari",
   // hamma uchun
   "kitobdost", "boyogli", "samarqandajdar",
 ];
@@ -41,7 +41,7 @@ const LEGACY_MASCOTS = {
   mushukcha: "malikatulki", kuchukcha: "malikatulki", labubu: "bulutcha", yulduzcha: "pegas", ayiqcha: "asalari", pandacha: "kitobdost",
 };
 const BOY_ONLY = new Set(["kosmonavt", "robodino", "futbolayiq", "ekskavator", "ninjamushuk", "minioncha", "sportcar"]);
-const GIRL_ONLY = new Set(["bulutcha", "malikacha", "malikatulki", "qoziqorin", "pegas", "asalari"]);
+const GIRL_ONLY = new Set(["bulutcha", "malikacha", "muzmalika", "malikatulki", "qoziqorin", "pegas", "asalari"]);
 function replacementMascot(old, gender) {
   const mapped = LEGACY_MASCOTS[old];
   if (mapped && !(BOY_ONLY.has(mapped) && gender !== "boy") && !(GIRL_ONLY.has(mapped) && gender === "boy")) return mapped;

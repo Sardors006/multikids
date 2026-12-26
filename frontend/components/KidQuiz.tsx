@@ -24,7 +24,7 @@ const YES_NO = ["bg-emerald-500 shadow-[0_5px_0_#047857] text-white", "bg-rose-5
 
 /** Mukofotlar tartibi (backend REWARD_POOL bilan bir xil). Sport mashina — qat’iy tartibda, boshqalar — tasodifiy. */
 const REWARD_ORDER = Object.keys(REWARDS) as RewardId[];
-const ORDERED = new Set(["sportcar"]);
+const ORDERED = new Set(["sportcar", "muzmalika"]);
 const hashOf = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

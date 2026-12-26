@@ -222,6 +222,7 @@ const HEROES = [
   { id: "sportcar" },
   { id: "bulutcha" },
   { id: "malikacha" },
+  { id: "muzmalika" },
   { id: "malikatulki" },
   { id: "kitobdost" },
   { id: "boyogli" },

@@ -1,0 +1,228 @@
+// Tabiiy fanlar, 4-sinf, I qism (Y. V. Malikova, «Novda Edutainment», 2023).
+// Har bir dars — alohida mavzu; «O‘zingizni tekshirib ko‘ring» — bo‘lim bo‘yicha takrorlash.
+import { L } from "./l.js";
+
+const t = (id, lesson, uz, ru, questions) => ({ id, lesson, title: L(uz, ru), questions });
+const check = (id, uz, ru) => ({ id, review: true, title: L(`O‘zingizni tekshirib ko‘ring: ${uz}`, `Проверь себя: ${ru}`) });
+
+export default {
+  id: "tabiiy-fanlar-4-1",
+  title: L("Tabiiy fanlar", "Естественные науки"),
+  part: L("1-qism", "Часть 1"),
+  grade: 4,
+  subject: "natural-science",
+  authors: "Y. V. Malikova",
+  sections: [
+    {
+      id: "osimliklar",
+      title: L("O‘simliklar olami", "Мир растений"),
+      topics: [
+        t("tadqiqotchi", 1, "Men tadqiqotchiman", "Я исследователь", [
+          ["Tadqiqotchi tajribani nimadan boshlaydi?", "Savol va taxmin qo‘yishdan", ["Xulosa yozishdan", "Natijani o‘chirishdan"]],
+          ["Kichik narsalarni kattalashtirib ko‘rish uchun nima ishlatiladi?", "Lupa (kattalashtiruvchi oyna)", ["Termometr", "Tarozi"]],
+          ["Haroratni nima bilan o‘lchaymiz?", "Termometr", ["Chizg‘ich", "Soat"]],
+          ["Kuzatish natijalarini qayerga yozib boramiz?", "Kuzatish daftariga (jadvalga)", ["Hech qayerga", "Faqat yodda saqlaymiz"]],
+          ["Tajriba oxirida nima qilinadi?", "Xulosa chiqariladi", ["Taxmin qo‘yiladi", "Savol beriladi"]],
+        ]),
+        t("xilma-xillik", 2, "O‘simliklar xilma-xilligi", "Разнообразие растений", [
+          ["O‘simliklar qaysi guruhlarga bo‘linadi?", "Daraxt, buta, o‘t", ["Baliq, qush, sut emizuvchi", "Tosh, qum, tuproq"]],
+          ["Qaysi biri daraxt?", "tut", ["na’matak", "bug‘doy"]],
+          ["Qaysi biri buta?", "na’matak", ["chinor", "beda"]],
+          ["Qaysi biri o‘t o‘simlik?", "lola", ["terak", "yong‘oq"]],
+          ["Daraxtning butadan asosiy farqi nima?", "Bitta yo‘g‘on tanasi bor", ["Bargi yo‘q", "Gullamaydi"]],
+        ]),
+        t("barg", 3, "O‘simlikka barg nega kerak?", "Зачем растению листья?", [
+          ["Barg yorug‘likda nima hosil qiladi?", "Oziq moddalar va kislorod", ["Faqat suv", "Tuproq"]],
+          ["Bargga yashil rang beruvchi modda nima?", "Xlorofill", ["Kraxmal", "Shakar"]],
+          ["O‘simlik barg orqali qaysi gazni yutadi?", "Karbonat angidrid", ["Kislorod", "Azot"]],
+          ["O‘simlik havoga qaysi gazni chiqaradi?", "Kislorod", ["Is gazi", "Karbonat angidrid"]],
+          ["Barglar kuzda nega sarg‘ayadi?", "Xlorofill parchalanadi", ["Suv ko‘payadi", "Quyosh kuchayadi"]],
+        ]),
+        t("atrof-muhit", 4, "O‘simliklar va atrof-muhit", "Растения и окружающая среда", [
+          ["O‘simlik o‘sishi uchun nimalar kerak?", "Yorug‘lik, suv, havo, issiqlik", ["Faqat qorong‘ilik", "Faqat qum"]],
+          ["Cho‘l o‘simligi saksovul suvsizlikka qanday moslashgan?", "Ildizi juda uzun", ["Bargi juda katta", "Suvda o‘sadi"]],
+          ["Kaktusning tikanlari nima?", "O‘zgargan barglar", ["Gullar", "Ildizlar"]],
+          ["Suv o‘simligiga misol?", "nilufar", ["saksovul", "archa"]],
+          ["O‘simlikni qorong‘i joyga qo‘ysak nima bo‘ladi?", "Sarg‘ayib, so‘liydi", ["Tezroq o‘sadi", "Gullab ketadi"]],
+        ]),
+        t("guruhlar", 5, "O‘simlik guruhlari", "Группы растений", [
+          ["Gulli o‘simliklar nima bilan ko‘payadi?", "Urug‘ bilan", ["Spora bilan", "Faqat bargdan"]],
+          ["Qaysi o‘simlik spora bilan ko‘payadi?", "qirqquloq (paporotnik)", ["olma", "kungaboqar"]],
+          ["Ninabargli o‘simlikka misol?", "archa", ["o‘rik", "tok"]],
+          ["Yo‘sinlarning ildizi bormi?", "Yo‘q, ildizga o‘xshash iplari bor", ["Ha, juda uzun", "Ha, yo‘g‘on"]],
+          ["Madaniy o‘simlikni toping.", "paxta", ["qamish", "yantoq"]],
+        ]),
+        t("osimlik-tasiri", 6, "O‘simliklarning atrof-muhitga ta’siri", "Влияние растений на среду", [
+          ["Daraxtlar shaharda qanday foyda keltiradi?", "Havoni tozalaydi, soya beradi", ["Havoni ifloslaydi", "Shovqinni oshiradi"]],
+          ["O‘simlik ildizlari tuproqni nimadan saqlaydi?", "Yuvilib ketishdan (eroziyadan)", ["Qizishdan", "Muzlashdan"]],
+          ["O‘rmonlar «Yerning o‘pkasi» deyiladi, chunki...", "Ko‘p kislorod chiqaradi", ["Ko‘p suv ichadi", "Juda katta"]],
+          ["Ihota daraxtlari dalani nimadan himoya qiladi?", "Shamoldan", ["Yomg‘irdan", "Quyoshdan"]],
+          ["O‘simliklar hayvonlar uchun nima vazifasini bajaradi?", "Oziq va boshpana", ["Faqat bezak", "Hech narsa"]],
+        ]),
+        t("inson-osimlik", 7, "Inson o‘simliklar hayotiga qanday ta’sir o‘tkazadi?", "Как человек влияет на растения?", [
+          ["Qaysi ish o‘simliklarga zarar keltiradi?", "Daraxtlarni ko‘plab kesish", ["Ko‘chat ekish", "Sug‘orish"]],
+          ["Qaysi ish o‘simliklarga foyda keltiradi?", "Ko‘chat ekish va parvarishlash", ["Gulxan yoqish", "Gullarni yulish"]],
+          ["Bahorda tog‘da lolalarni yulish to‘g‘rimi?", "Yo‘q, ular kamayib ketadi", ["Ha, ular ko‘p", "Ha, yana o‘sadi"]],
+          ["Ortiqcha kimyoviy o‘g‘it nimaga olib keladi?", "Tuproq va suv ifloslanadi", ["Hosil doim ko‘payadi", "Hech narsa"]],
+          ["Makulatura topshirish nimaga yordam beradi?", "Daraxtlarni saqlashga", ["Suvni isitishga", "Havoni sovitishga"]],
+        ]),
+        t("qizil-kitob-osimlik", 8, "O‘simliklarning Qizil kitobi", "Красная книга растений", [
+          ["Qizil kitobga qanday o‘simliklar kiritiladi?", "Yo‘qolib ketish xavfi borlari", ["Eng ko‘p o‘sadiganlari", "Faqat mevali daraxtlar"]],
+          ["Nega kitob «Qizil» deb ataladi?", "Qizil rang xavfdan ogohlantiradi", ["Muqovasi chiroyli bo‘lsin deb", "Qizil gullar haqida"]],
+          ["O‘zbekiston Qizil kitobidagi o‘simlikka misol?", "Greyg lolasi", ["bug‘doy", "g‘o‘za"]],
+          ["Noyob o‘simliklar qayerda muhofaza qilinadi?", "Qo‘riqxonalarda", ["Bozorlarda", "Zavodlarda"]],
+          ["Noyob o‘simlikni ko‘rsangiz nima qilasiz?", "Yulmayman, asrayman", ["Uzib olaman", "Ildizi bilan qazib olaman"]],
+        ]),
+        check("tekshir-1", "o‘simliklar", "растения"),
+      ],
+    },
+    {
+      id: "hayvonlar",
+      title: L("Hayvonot olami", "Мир животных"),
+      topics: [
+        t("hayvon-turlari", 9, "Hayvonlarning turlari", "Виды животных", [
+          ["Umurtqasiz hayvonga misol?", "kapalak", ["baqa", "it"]],
+          ["Sut emizuvchilarga xos belgi nima?", "Bolasini sut bilan boqadi", ["Tangachasi bor", "Tuxumdan chiqadi va patli"]],
+          ["Qushlarga xos belgi nima?", "Patlari va tumshug‘i bor", ["Junli va sut emizadi", "Jabra bilan nafas oladi"]],
+          ["Baliqlar nima bilan nafas oladi?", "Jabra bilan", ["O‘pka bilan", "Teri bilan"]],
+          ["Sudralib yuruvchiga misol?", "toshbaqa", ["qurbaqa", "chumchuq"]],
+          ["Suvda ham, quruqlikda ham yashovchiga misol?", "baqa", ["ilon", "mushuk"]],
+        ]),
+        t("yashash-muhit", 10, "Hayvonlar yashaydigan muhit", "Среда обитания животных", [
+          ["Tuya qaysi muhitda yashashga moslashgan?", "Cho‘lda", ["Muzlikda", "Dengizda"]],
+          ["Oq ayiq qayerda yashaydi?", "Shimoliy muzliklarda", ["Cho‘lda", "Tropik o‘rmonda"]],
+          ["Delfin qaysi muhitda yashaydi?", "Suvda", ["Tuproqda", "Daraxtda"]],
+          ["Yer ostida (tuproqda) yashovchi hayvon?", "ko‘rsichqon", ["burgut", "kit"]],
+          ["Tuyaning o‘rkachida nima to‘planadi?", "Yog‘ (oziq zaxirasi)", ["Suv", "Havo"]],
+        ]),
+        t("hayvon-tasiri", 11, "Hayvonlarning atrof-muhitga ta’siri", "Влияние животных на среду", [
+          ["Yomg‘ir chuvalchangi tuproqqa qanday foyda keltiradi?", "Tuproqni yumshatadi va unumdor qiladi", ["Tuproqni quritadi", "Zarar yetkazadi"]],
+          ["Asalarilar o‘simliklarga qanday yordam beradi?", "Gullarni changlatadi", ["Barglarni yeydi", "Ildizini kemiradi"]],
+          ["Qushlar o‘simlik urug‘ini qanday tarqatadi?", "Mevasini yeb, uzoqqa olib ketadi", ["Ko‘mib qo‘yadi", "Tarqatmaydi"]],
+          ["Qushlar bog‘ uchun yana qanday foydali?", "Zararkunanda hasharotlarni yeydi", ["Mevani buzadi", "Hech qanday"]],
+          ["Qunduzlar daryoda nima quradi?", "To‘g‘on", ["Uya daraxtda", "Inni qumda"]],
+        ]),
+        t("bogliqlik", 12, "Hayvonlar va o‘simliklarning o‘zaro bog‘liqligi", "Взаимосвязь животных и растений", [
+          ["Oziq zanjiri nimadan boshlanadi?", "O‘simlikdan", ["Yirtqichdan", "Odamdan"]],
+          ["To‘g‘ri oziq zanjirini toping.", "o‘t → quyon → bo‘ri", ["bo‘ri → o‘t → quyon", "quyon → bo‘ri → o‘t"]],
+          ["O‘txo‘r hayvonga misol?", "kiyik", ["sher", "burgut"]],
+          ["Yirtqich hayvonga misol?", "bo‘ri", ["sigir", "quyon"]],
+          ["Agar quyonlar yo‘qolsa, bo‘rilar bilan nima bo‘ladi?", "Oziqsiz qoladi", ["Ko‘payadi", "Hech narsa bo‘lmaydi"]],
+        ]),
+        t("evolyutsiya", 13, "Evolyutsiya", "Эволюция", [
+          ["Evolyutsiya nima?", "Tirik organizmlarning uzoq vaqt davomida o‘zgarishi", ["Bir kunda o‘sish", "Uyquga ketish"]],
+          ["Qadimda yashab, butunlay yo‘qolib ketgan hayvonlar?", "dinozavrlar", ["mushuklar", "chumchuqlar"]],
+          ["Qadimgi hayvonlar haqida nimadan bilamiz?", "Toshqotgan qoldiqlardan", ["Rasmlardan", "Ertaklardan"]],
+          ["Hayvonlarning muhitga moslashuviga misol?", "Oq ayiqning oq juni", ["Sherning yugurishi", "Itning hurishi"]],
+          ["Evolyutsiya qanday kechadi?", "Juda sekin, millionlab yillar", ["Bir yilda", "Bir hafta ichida"]],
+        ]),
+        t("inson-hayvon", 14, "Inson hayvonot dunyosiga qanday ta’sir ko‘rsatadi?", "Как человек влияет на животных?", [
+          ["Hayvonlar soni kamayishiga sabab nima?", "Ovchilik va yashash joyining buzilishi", ["Yomg‘ir", "Kun va tun almashinishi"]],
+          ["Qaysi ish hayvonlarga yordam beradi?", "Qishda qushlarga yem berish", ["Uyalarini buzish", "Daryoni ifloslash"]],
+          ["Daryoga chiqindi tashlash kimlarga zarar?", "Baliqlar va suv hayvonlariga", ["Hech kimga", "Faqat toshlarga"]],
+          ["Qo‘riqxona nima uchun tashkil etiladi?", "Hayvon va o‘simliklarni muhofaza qilish uchun", ["Ov qilish uchun", "Zavod qurish uchun"]],
+          ["Uy hayvonlariga misol?", "qo‘y", ["jayron", "tulki"]],
+        ]),
+        t("himoya", 15, "Hayvonlarni himoya qilish", "Защита животных", [
+          ["O‘zbekiston Qizil kitobiga kiritilgan hayvon?", "qor qoploni (irbis)", ["sigir", "kaptar"]],
+          ["Buxoro bug‘usi qaysi qo‘riqxonada saqlanadi?", "Zarafshon qo‘riqxonasida", ["Bozorda", "Hayvonot do‘konida"]],
+          ["Jayron qayerda yashaydi?", "Cho‘l va dashtlarda", ["Muzlikda", "Dengizda"]],
+          ["Qushlar uchun qishda nima yasash mumkin?", "Yem idishi (oziqlantirgich)", ["Qafas", "Tuzoq"]],
+          ["Hayvonlarni himoya qilish kimning burchi?", "Har bir insonning", ["Faqat olimlarning", "Hech kimning"]],
+        ]),
+        check("tekshir-2", "hayvonlar", "животные"),
+      ],
+    },
+    {
+      id: "odam",
+      title: L("Odam organizmi", "Организм человека"),
+      topics: [
+        t("ichki-azolar", 16, "Odam va uning ichki a’zolari", "Человек и его внутренние органы", [
+          ["Qon haydovchi a’zo qaysi?", "Yurak", ["O‘pka", "Oshqozon"]],
+          ["Nafas olish a’zosi qaysi?", "O‘pka", ["Jigar", "Buyrak"]],
+          ["Ovqat hazm bo‘ladigan a’zo qaysi?", "Oshqozon", ["Yurak", "Miya"]],
+          ["Tanani boshqaruvchi a’zo qaysi?", "Miya", ["Tizza", "Teri"]],
+          ["Skelet tanaga nima beradi?", "Tayanch va himoya", ["Ovqat", "Rang"]],
+        ]),
+        t("miya", 17, "Miya va asab tizimi", "Мозг и нервная система", [
+          ["Asab tizimining asosiy a’zosi nima?", "Bosh miya", ["Yurak", "Oshqozon"]],
+          ["Bosh miyani nima himoya qiladi?", "Bosh suyagi (kalla qutisi)", ["Soch", "Quloq"]],
+          ["Orqa miya qayerda joylashgan?", "Umurtqa pog‘onasida", ["Ko‘krakda", "Oyoqda"]],
+          ["Miya sog‘lom bo‘lishi uchun nima kerak?", "Yetarli uyqu va to‘g‘ri ovqatlanish", ["Kecha-kunduz telefon", "Uyqusizlik"]],
+          ["Issiq narsaga tegsak qo‘limizni tez tortamiz. Bunga nima sabab?", "Asab tizimi (refleks)", ["Oshqozon", "Sochlar"]],
+        ]),
+        t("ovqat-hazm", 18, "Ovqat hazm qilish tizimi", "Пищеварительная система", [
+          ["Ovqat hazm qilish qayerdan boshlanadi?", "Og‘izdan", ["Oshqozondan", "Ichakdan"]],
+          ["Og‘izdan oshqozonga ovqat qaysi yo‘l orqali o‘tadi?", "Qizilo‘ngach", ["Traxeya", "Qon tomiri"]],
+          ["Oziq moddalar qonga asosan qayerda so‘riladi?", "Ingichka ichakda", ["Og‘izda", "Qizilo‘ngachda"]],
+          ["Ovqatni yaxshi chaynash nima uchun kerak?", "Oson hazm bo‘lishi uchun", ["Tez tugashi uchun", "Hech kerak emas"]],
+          ["Sog‘lom ovqatga misol?", "Sabzavot va mevalar", ["Ko‘p shirinlik", "Gazli ichimlik"]],
+        ]),
+        t("nafas", 19, "Nafas olish tizimi", "Дыхательная система", [
+          ["Nafas olganda organizmga qaysi gaz kiradi?", "Kislorod", ["Karbonat angidrid", "Is gazi"]],
+          ["Nafas chiqarganda qaysi gaz chiqadi?", "Karbonat angidrid", ["Kislorod", "Vodorod"]],
+          ["Havo o‘pkaga qaysi yo‘l orqali boradi?", "Burun → hiqildoq → traxeya → bronxlar", ["Og‘iz → oshqozon", "Quloq → miya"]],
+          ["Burun orqali nafas olish nega foydali?", "Havo isiydi va changdan tozalanadi", ["Tezroq bo‘ladi", "Farqi yo‘q"]],
+          ["O‘pka uchun eng zararli odat?", "Chekish (tamaki tutuni)", ["Sport", "Toza havoda sayr"]],
+        ]),
+        t("qon-aylanish", 20, "Qon aylanish tizimi", "Кровеносная система", [
+          ["Qon aylanish tizimining markazi nima?", "Yurak", ["O‘pka", "Miya"]],
+          ["Qon tanaga nima tashiydi?", "Kislorod va oziq moddalar", ["Faqat suv", "Havo pufaklari"]],
+          ["Qonni yurakdan a’zolarga olib boruvchi tomirlar?", "Arteriyalar", ["Venalar", "Nervlar"]],
+          ["Yurak urishini qayerda sezish mumkin?", "Bilakda (puls)", ["Sochda", "Tirnoqda"]],
+          ["Yurakni nima mustahkamlaydi?", "Jismoniy mashqlar", ["Kun bo‘yi o‘tirish", "Ko‘p shirinlik"]],
+        ]),
+        t("teri", 21, "Teri tananing himoya vositasidir", "Кожа — защита тела", [
+          ["Teri tanani nimadan himoya qiladi?", "Mikroblar va jarohatdan", ["Ovqatdan", "Suvdan to‘liq ajratadi"]],
+          ["Terlash nima uchun kerak?", "Tanani sovitish uchun", ["Isitish uchun", "Sochni o‘stirish uchun"]],
+          ["Teri yordamida qaysi sezgini his qilamiz?", "Teginish (issiq-sovuq)", ["Ko‘rish", "Eshitish"]],
+          ["Kesilgan joyga nima qilish kerak?", "Yuvib, dezinfeksiya qilib, bog‘lash", ["Tuproq surtish", "E’tibor bermaslik"]],
+          ["Quyoshda uzoq qolsak teri bilan nima bo‘lishi mumkin?", "Kuyishi mumkin", ["Hech narsa", "Muzlaydi"]],
+        ]),
+        check("tekshir-3", "odam organizmi", "организм человека"),
+      ],
+    },
+    {
+      id: "salomatlik",
+      title: L("Organizmning himoya kuchlari", "Защитные силы организма"),
+      topics: [
+        t("himoya-kuchlari", 22, "Organizmning himoya kuchlari", "Защитные силы организма", [
+          ["Organizmni kasalliklardan himoya qiluvchi tizim?", "Immunitet", ["Skelet", "Ovqat hazm qilish"]],
+          ["Immunitetni nima mustahkamlaydi?", "Vitaminlar, sport, uyqu", ["Shirinlik", "Uyqusizlik"]],
+          ["Mikroblarning tanaga kirishini birinchi bo‘lib nima to‘sadi?", "Teri va shilliq qavatlar", ["Sochlar", "Tirnoqlar"]],
+          ["Tana harorati ko‘tarilsa, bu nimani bildiradi?", "Organizm kasallikka qarshi kurashyapti", ["Sog‘lomlikni", "Charchoqni"]],
+          ["Qaysi meva C vitaminiga boy?", "limon", ["non", "guruch"]],
+        ]),
+        t("virus", 23, "Virus nima?", "Что такое вирус?", [
+          ["Virusni oddiy ko‘z bilan ko‘rish mumkinmi?", "Yo‘q, juda mayda", ["Ha, oson", "Faqat kechasi"]],
+          ["Virus keltirib chiqaradigan kasallik?", "gripp", ["singan qo‘l", "kuyish"]],
+          ["Virus qanday yuqadi?", "Yo‘tal, aksirish, iflos qo‘l orqali", ["Kitob o‘qishdan", "Quyoshdan"]],
+          ["Virusdan himoyalanish uchun nima qilish kerak?", "Qo‘lni sovunlab yuvish", ["Qo‘lni yuvmaslik", "Ko‘p shirinlik yeyish"]],
+          ["Aksirganda nima qilish kerak?", "Ro‘mol yoki tirsak bilan yopish", ["Odamlarga qarab aksirish", "Hech narsa"]],
+        ]),
+        t("mikrob", 24, "Mikroblarning foydasi bormi?", "Есть ли польза от микробов?", [
+          ["Qatiq va pishloq tayyorlashda nima yordam beradi?", "Foydali bakteriyalar", ["Viruslar", "Changlar"]],
+          ["Ichakdagi foydali bakteriyalar nima qiladi?", "Ovqat hazm qilishga yordam beradi", ["Kasallik chaqiradi", "Hech narsa"]],
+          ["Non xamirini ko‘pirtiruvchi mikroorganizm?", "Xamirturush (achitqi)", ["Gripp virusi", "Mog‘or"]],
+          ["Tuproqdagi bakteriyalar nima qiladi?", "Qoldiqlarni chiritib, tuproqni o‘g‘itlaydi", ["Tuproqni quritadi", "Hech narsa"]],
+          ["Hamma mikroblar zararlimi?", "Yo‘q, foydalilari ham bor", ["Ha, hammasi", "Ularning hech biri yo‘q"]],
+        ]),
+        t("davolanish", 25, "Kasalliklar qanday davolanadi?", "Как лечат болезни?", [
+          ["Kasal bo‘lsangiz kimga murojaat qilish kerak?", "Shifokorga", ["Do‘stga", "Hech kimga"]],
+          ["Dorini qanday ichish kerak?", "Faqat shifokor aytganidek", ["Qancha xohlasang", "Do‘stingniki bilan"]],
+          ["Bakteriyalarga qarshi dori nima deyiladi?", "Antibiotik", ["Vitamin", "Shakar"]],
+          ["Kasallikning oldini olish uchun nima qilinadi?", "Emlash", ["Kech uxlash", "Iflos suv ichish"]],
+          ["Kasal bo‘lganda nima ko‘p ichiladi?", "Iliq suyuqlik (choy, suv)", ["Gazli ichimlik", "Muzli sharbat"]],
+        ]),
+        t("immunitet", 26, "Immunitet qanday ishlaydi?", "Как работает иммунитет?", [
+          ["Mikrobga qarshi kurashuvchi qon hujayralari?", "Oq qon tanachalari (leykotsitlar)", ["Qizil qon tanachalari", "Suyak"]],
+          ["Emlash qanday ishlaydi?", "Organizmni kasallikka qarshi oldindan tayyorlaydi", ["Kasallikni chaqiradi", "Ovqat o‘rnini bosadi"]],
+          ["Immunitetni zaiflashtiruvchi narsa?", "Uyqusizlik va noto‘g‘ri ovqatlanish", ["Sport", "Toza havo"]],
+          ["Chiniqish nima?", "Organizmni sovuq-issiqqa asta-sekin o‘rgatish", ["Ko‘p uxlash", "Dori ichish"]],
+          ["Kunlik tartibga rioya qilish immunitetga qanday ta’sir qiladi?", "Mustahkamlaydi", ["Zaiflashtiradi", "Ta’sir qilmaydi"]],
+        ]),
+        check("tekshir-4", "salomatlik", "здоровье"),
+      ],
+    },
+  ],
+};

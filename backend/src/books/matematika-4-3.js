@@ -1,0 +1,72 @@
+// Matematika, 4-sinf, III qism (I. V. Repyova, «Novda Edutainment», 2023), darslar 72–108.
+import { L } from "./l.js";
+import { mt as t, mreview as review } from "./math4-gen.js";
+
+export default {
+  id: "matematika-4-3",
+  title: L("Matematika", "Математика"),
+  part: L("3-qism", "Часть 3"),
+  grade: 4,
+  subject: "mathematics",
+  authors: "I. V. Repyova",
+  sections: [
+    {
+      id: "kasrlar",
+      title: L("Bo‘lish, ulush va kasrlar", "Деление, доли и дроби"),
+      topics: [
+        t("bolish-72", 72, "Bo‘lish", "Деление", "longdiv"),
+        t("bolish-73", 73, "Bo‘lish (2)", "Деление (2)", "longdiv"),
+        t("ulush-74", 74, "Ulush va qismlar", "Доли и части", "share"),
+        t("ulush-75", 75, "Ulush va qismlar (2)", "Доли и части (2)", "share"),
+        t("sonning-qismi", 76, "Sonning qismini topish", "Нахождение части числа", "partof"),
+        t("kattaliklar-77", 77, "Kattaliklarning qismlari", "Части величин", "quantity"),
+        t("kattaliklar-78", 78, "Kattaliklarning qismlari (2)", "Части величин (2)", "quantity"),
+        t("togri-notogri", 79, "To‘g‘ri va noto‘g‘ri kasrlar", "Правильные и неправильные дроби", "properfrac"),
+        t("aralash", 80, "Aralash kasrlar", "Смешанные числа", "mixed"),
+        t("sonli-nurda", 81, "Kasrlarning sonli nurda tasvirlanishi", "Дроби на числовом луче", "fracray"),
+        t("butun-qism", 82, "Noto‘g‘ri kasrdan butun qismni ajratish", "Выделение целой части", "wholepart"),
+        t("aralash-notogri", 83, "Aralash kasrni noto‘g‘ri kasrga aylantirish", "Перевод смешанного числа в неправильную дробь", "toimproper"),
+        t("taqqoslash-84", 84, "Kasrlarni taqqoslash", "Сравнение дробей", "fraccmp"),
+        t("taqqoslash-85", 85, "Kasrlarni taqqoslash (2)", "Сравнение дробей (2)", "fraccmp"),
+        t("masalalar-86", 86, "Masalalar yechish", "Решение задач", "fracword"),
+        t("masalalar-87", 87, "Masalalar yechish (2)", "Решение задач (2)", "partof"),
+        review("yakuniy-5", "Yakuniy dars: kasrlar", "Итоговый урок: дроби"),
+      ],
+    },
+    {
+      id: "kasr-amallar",
+      title: L("Kasrlar ustida amallar", "Действия с дробями"),
+      topics: [
+        t("qoshish-88", 88, "Kasrlarni qo‘shish va ayirish", "Сложение и вычитание дробей", "fracadd"),
+        t("qoshish-89", 89, "Kasrlarni qo‘shish va ayirish (2)", "Сложение и вычитание дробей (2)", "fracadd"),
+        t("qoshish-90", 90, "Kasrlarni qo‘shish va ayirish (3)", "Сложение и вычитание дробей (3)", "fracadd"),
+        t("aralash-91", 91, "Aralash kasrlarni qo‘shish va ayirish", "Сложение и вычитание смешанных чисел", "mixedadd"),
+        t("aralash-92", 92, "Aralash kasrlarni qo‘shish", "Сложение смешанных чисел", "mixedadd"),
+        t("aralash-93", 93, "Aralash kasrlarni qo‘shish (2)", "Сложение смешанных чисел (2)", "mixedadd"),
+        t("birdan-94", 94, "Birdan ayirish", "Вычитание из единицы", "fromone"),
+        t("birdan-95", 95, "Birdan ayirish (2)", "Вычитание из единицы (2)", "fromone"),
+        t("butundan", 96, "Butundan aralash kasrni ayirish", "Вычитание смешанного числа из целого", "wholeminusmixed"),
+        t("birlikdan-97", 97, "Kasrlarni birlikdan o‘tib ayirish", "Вычитание дробей с переходом через единицу", "borrow"),
+        t("birlikdan-98", 98, "Kasrlarni birlikdan o‘tib ayirish (2)", "Вычитание дробей с переходом через единицу (2)", "borrow"),
+        t("kopaytirish", 99, "Kasrlarni natural songa ko‘paytirish", "Умножение дроби на натуральное число", "fracmul"),
+        t("masalalar-100", 100, "Masalalar yechish", "Решение задач", "fracword"),
+        review("yakuniy-6", "Yakuniy dars: kasrlar ustida amallar", "Итоговый урок: действия с дробями"),
+      ],
+    },
+    {
+      id: "onli-kasr",
+      title: L("O‘nli kasrlar va foiz", "Десятичные дроби и процент"),
+      topics: [
+        t("onli-kasr", 101, "O‘nli kasr", "Десятичная дробь", "decimal"),
+        t("ondan-birlar", 102, "O‘nli kasrlarning xonalari. O‘ndan birlar", "Разряды десятичных дробей. Десятые", "decplace:tenths"),
+        t("yuzdan-birlar", 103, "O‘nli kasrlarning xonalari. Yuzdan birlar", "Разряды десятичных дробей. Сотые", "decplace:hundredths"),
+        t("mingdan-birlar", 104, "O‘nli kasrlarning xonalari. Mingdan birlar", "Разряды десятичных дробей. Тысячные", "decplace:thousandths"),
+        t("uzunlik-105", 105, "Uzunlikning o‘nli ulushlar ko‘rinishida yozilishi", "Запись длины десятичными долями", "declength"),
+        t("uzunlik-106", 106, "Uzunlikning o‘nli ulushlar ko‘rinishida yozilishi (2)", "Запись длины десятичными долями (2)", "declength"),
+        t("massa", 107, "Massaning o‘nli ulushlar ko‘rinishida yozilishi", "Запись массы десятичными долями", "decmass"),
+        t("foiz", 108, "Foiz", "Процент", "percent"),
+        review("yakuniy-7", "Yakuniy dars: o‘nli kasrlar", "Итоговый урок: десятичные дроби"),
+      ],
+    },
+  ],
+};

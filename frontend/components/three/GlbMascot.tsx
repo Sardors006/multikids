@@ -7,14 +7,15 @@ import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { MascotId } from "@/lib/data";
 import { RewardItem, RewardSlot, headItemHeight } from "./Rewards";
-import { rewardLook } from "@/lib/data";
+import { rewardLook, REWARDS, type RewardId } from "@/lib/data";
+import { FAIRY_FREE_POS, FAIRY_WORN, isFairyModel } from "./RewardFairy";
 import type { MascotProps, Mood } from "./Mascot";
 
 // Tayyor 3D model (.glb) qo‘llab-quvvatlash. Fayl public/models/<id>.glb joyida bo‘lsa, qahramon shu model bilan chiziladi;
 // yo‘q yoki buzuq bo‘lsa — kod bilan yasalgan versiya ishlaydi. Qo‘llanma: public/models/README.md
 
 /** Qaysi qahramonlar uchun tayyor model qidiriladi (boshqalar uchun keraksiz so‘rov yuborilmaydi). */
-export const GLB_HEROES: MascotId[] = ["minioncha", "sportcar", "malikacha"];
+export const GLB_HEROES: MascotId[] = ["minioncha", "sportcar", "malikacha", "muzmalika"];
 
 const glbUrl = (id: MascotId) => `/models/${id}.glb`;
 const availability = new Map<string, boolean>();
@@ -94,8 +95,12 @@ export function GlbModel({ id, mood, equipped, reaction, reducedMotion }: Mascot
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const react = useRef({ nonce: -1, at: -10, kickAt: null as number | null, twirlAt: -10, nextTwirl: 6 });
-  const has = (r: (typeof equipped)[number]) => equipped.includes(r);
   const look = (r: (typeof equipped)[number]) => rewardLook(id, r).model;
+  // Ertak sovg‘alari (RewardFairy) o‘z joylarida chiziladi — oddiy joylar ularni o‘tkazib yuboradi
+  const has = (r: (typeof equipped)[number]) => equipped.includes(r) && !isFairyModel(look(r));
+  const fairy = (Object.keys(REWARDS) as RewardId[]).filter((r) => isFairyModel(look(r))).map((r) => ({ r, m: look(r), on: equipped.includes(r) }));
+  const fairyAt = (where: string) => fairy.filter((f) => FAIRY_WORN[f.m] === where);
+  const ribbonOn = fairy.some((f) => f.m === "ribbon" && f.on);
 
   // Modelni klonlab, balandligini va joylashuvini standartga keltiramiz (oyoq polda, markaz o‘rtada).
   // Mukofot joylari model o‘lchamidan hisoblanadi (bosh, yuz, bo‘yin, bel, orqa, yon tomonlar).
@@ -266,6 +271,16 @@ export function GlbModel({ id, mood, equipped, reaction, reducedMotion }: Mascot
           <RewardSlot active={has("headphones")} position={[0, 0.08, 0]}>
             <RewardItem model={look("headphones")} />
           </RewardSlot>
+          {fairyAt("cap").map((f) => (
+            <RewardSlot key={f.r} active={f.on} position={[0, (A.top - A.headY) / A.hs - 0.14, 0]}>
+              <RewardItem model={f.m} />
+            </RewardSlot>
+          ))}
+          {fairyAt("crown").map((f) => (
+            <RewardSlot key={f.r} active={f.on} position={[0, (A.top - A.headY) / A.hs - 0.14 + (ribbonOn ? 0.08 : 0.06), 0]}>
+              <RewardItem model={f.m} />
+            </RewardSlot>
+          ))}
         </group>
         {/* Tana: bo‘yin, ko‘krak, bel, orqa — tana kengligiga moslab */}
         <group position={[0, A.neckY, 0]} scale={A.bs}>
@@ -281,6 +296,11 @@ export function GlbModel({ id, mood, equipped, reaction, reducedMotion }: Mascot
           <RewardSlot active={has("wings")} position={look("wings") === "cape" ? [0, 0, A.backZ / A.bs + 0.1] : [0, -0.17 / A.bs, A.backZ / A.bs]}>
             <RewardItem model={look("wings")} capeColor="#ec4899" />
           </RewardSlot>
+          {fairyAt("back").map((f) => (
+            <RewardSlot key={f.r} active={f.on} position={[0, 0, 0]}>
+              <RewardItem model={f.m} />
+            </RewardSlot>
+          ))}
         </group>
         <group position={[0, A.waistY, 0]} scale={[A.ws, 1, A.ws]}>
           <RewardSlot active={has("belt")} position={[0, 0, 0]}>
@@ -298,7 +318,20 @@ export function GlbModel({ id, mood, equipped, reaction, reducedMotion }: Mascot
         <RewardSlot active={has("shoes")} position={[0, 0, 0]}>
           <RewardItem model={look("shoes")} />
         </RewardSlot>
+        {[...fairyAt("handR"), ...fairyAt("handL")].map((f) => (
+          <RewardSlot key={f.r} active={f.on} position={[FAIRY_WORN[f.m] === "handR" ? A.side : -A.side, A.waistY + 0.05, 0.18]}>
+            <RewardItem model={f.m} />
+          </RewardSlot>
+        ))}
       </group>
+      {/* Ertak olami: malika atrofida asta-sekin to‘ladi */}
+      {fairy
+        .filter((f) => FAIRY_FREE_POS[f.m])
+        .map((f) => (
+          <RewardSlot key={f.r} active={f.on} position={FAIRY_FREE_POS[f.m]!}>
+            <RewardItem model={f.m} />
+          </RewardSlot>
+        ))}
       <RewardSlot active={has("ball")} position={[0.85, 0, 0.55]}>
         <RewardItem model={look("ball")} kick={react} />
       </RewardSlot>

@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { RewardModel } from "@/lib/data";
 import { extraReward } from "./RewardExtras";
+import { fairyReward } from "./RewardFairy";
 
 /**
  * Mukofotni prujinali "pop" animatsiyasi bilan ko'rsatadi yoki olib tashlaydi.
@@ -764,6 +765,8 @@ function BatteryFood() {
 export function RewardItem({ model, kick, capeColor }: { model: RewardModel; kick?: React.RefObject<{ kickAt: number | null }>; capeColor?: string }) {
   const extra = extraReward(model, { capeColor });
   if (extra !== undefined) return extra;
+  const fairy = fairyReward(model);
+  if (fairy !== undefined) return fairy;
   switch (model) {
     case "cap":
       return <CapReward />;
@@ -836,4 +839,4 @@ export function RewardItem({ model, kick, capeColor }: { model: RewardModel; kic
 
 /** Bosh buyumi ustiga toj qo‘yilganda qancha balandga ko‘tarish kerak. */
 export const headItemHeight = (model: RewardModel) =>
-  ({ gradcap: 0.3, doppi: 0.26, tophat: 0.5, chefhat: 0.55, nightcap: 0.62, propeller: 0.62, antenna: 0.5, flag: 0.62, beanie: 0.56, hardhat: 0.42, strawhat: 0.3, flowers: 0.12, bow: 0.05, headband: 0.04, beacon: 0.24, binoculars: 0.04, starbadge: 0.04 } as Partial<Record<RewardModel, number>>)[model] ?? 0.28;
+  ({ gradcap: 0.3, doppi: 0.26, tophat: 0.5, chefhat: 0.55, nightcap: 0.62, propeller: 0.62, antenna: 0.5, flag: 0.62, beanie: 0.56, hardhat: 0.42, strawhat: 0.3, flowers: 0.12, bow: 0.05, ribbon: 0.06, headband: 0.04, beacon: 0.24, binoculars: 0.04, starbadge: 0.04 } as Partial<Record<RewardModel, number>>)[model] ?? 0.28;

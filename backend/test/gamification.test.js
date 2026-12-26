@@ -118,8 +118,8 @@ test("haftalik topshiriqlar: bajarilmaganini olib bo‘lmaydi, mukofot bir marta
 test("qahramonlar albomi: yopiq qahramonni tanlab bo‘lmaydi, daraja ochadi", async () => {
   const { token } = await t.signup("hero");
   const h = (await t.call("GET", "/api/heroes", { token })).body;
-  assert.equal(h.heroes.length, 16);
-  assert.equal(h.heroes.filter((x) => x.unlocked).length, 9, "bepul: kosmonavt, futbolayiq, minioncha, sportcar, bulutcha, malikacha, malikatulki, kitobdost, boyogli");
+  assert.equal(h.heroes.length, 17);
+  assert.equal(h.heroes.filter((x) => x.unlocked).length, 10, "bepul: kosmonavt, futbolayiq, minioncha, sportcar, bulutcha, malikacha, muzmalika, malikatulki, kitobdost, boyogli");
   assert.equal(h.heroes.find((x) => x.id === "samarqandajdar").unlocked, false, "Samarqand ajdari 4-darajada ochiladi");
   assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "kosmonavt" } })).status, 200, "ochiq qahramonni tanlash mumkin");
   assert.equal((await t.call("PATCH", "/api/me", { token, body: { mascot: "pandacha" } })).status, 400, "olib tashlangan qahramonni tanlab bo‘lmaydi");

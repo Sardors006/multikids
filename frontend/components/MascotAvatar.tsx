@@ -68,6 +68,24 @@ export function MascotAvatar({ character: c, size = 96 }: { character: Character
       <Eye x={50 + (opts.dx ?? 9)} y={y} r={r} iris={c.iris} {...opts} />
     </>
   );
+  if (c.id === "muzmalika")
+    return (
+      <Frame size={size}>
+        <path d="M28 72 L72 72 L82 93 L18 93 Z" fill="#ffd84d" />
+        <path d="M36 60 L64 60 L66 76 L34 76 Z" fill={c.body} />
+        {[0, 1].map((i) => (
+          <ellipse key={i} cx={i ? 68 : 32} cy="63" rx="7" ry="6" fill="#4a7fd6" />
+        ))}
+        <path d="M24 46 Q22 16 50 16 Q78 16 76 46 Q74 56 66 56 L66 40 L34 40 L34 56 Q26 56 24 46 Z" fill="#1f1a24" />
+        <circle cx="50" cy="42" r="19" fill={c.head} />
+        <path d="M31 38 Q34 22 50 23 Q66 22 69 38 Q60 30 50 31 Q40 30 31 38 Z" fill="#1f1a24" />
+        <path d="M50 19 L38 12 L38 26 Z M50 19 L62 12 L62 26 Z" fill="#d7263d" />
+        <circle cx="50" cy="19" r="3.4" fill="#b81d30" />
+        {eyes(44, 4.2, { lash: true, dx: 8 })}
+        {blush(51, 13)}
+        <path d="M45 52 Q50 56 55 52" stroke="#d7263d" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </Frame>
+    );
   if (c.id === "malikacha")
     return (
       <Frame size={size}>

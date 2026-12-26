@@ -15,6 +15,7 @@ export type MascotId =
   // Qiz bolalar uchun
   | "bulutcha"
   | "malikacha"
+  | "muzmalika"
   | "malikatulki"
   | "qoziqorin"
   | "pegas"
@@ -82,6 +83,7 @@ export const CHARACTERS: Character[] = [
   { id: "minioncha", name: "Minioncha", tagline: "Quvnoq sariq yordamchi", head: "#ffd93b", body: "#ffd93b", limbs: "#2f6fd6", accent: "#2f6fd6", ears: "none", extra: "minion", headR: 0.5, audience: "boy" },
   { id: "sportcar", name: "Sport mashina", tagline: "Shamoldek uchqur sport mashinasi", head: "#eef1f5", body: "#eef1f5", limbs: "#1f2937", accent: "#1f2a44", ears: "none", extra: "racecar", headR: 0.5, iris: "#1f2a44", audience: "boy" },
   // Qiz bolalar uchun
+  { id: "muzmalika", name: "Ertak malikasi", tagline: "O‘rmon do‘stlari bilan mehribon malika", head: "#f6d5bf", body: "#2f5fb8", limbs: "#f6d5bf", belly: "#ffd84d", accent: "#d7263d", ears: "none", extra: "princessfox", headR: 0.48, iris: "#5b3a1e", feet: "#ffd84d" },
   { id: "malikacha", name: "Malikacha", tagline: "Quvnoq va mehribon malika", head: "#f2c6a0", body: "#c4a1f0", limbs: "#f2c6a0", belly: "#fff4e6", accent: "#a855f7", ears: "none", extra: "princessfox", headR: 0.48, iris: "#3f9a4a", feet: "#c084fc" },
   { id: "bulutcha", name: "Bulutcha", tagline: "Kamalak sochadigan quvnoq bulut", head: "#f4f6ff", body: "#dfe6ff", limbs: "#cfd9ff", accent: "#c4b5fd", ears: "none", extra: "cloud", headR: 0.55, iris: "#7c5cff" },
   { id: "malikatulki", name: "Malika Tulki", tagline: "Gullarni sevuvchi mehribon malika", head: "#f08a3c", body: "#f9a8d4", limbs: "#f08a3c", belly: "#fff4e6", accent: "#ec4899", ears: "pointy", extra: "princessfox", headR: 0.48, iris: "#3f9a4a", feet: "#f472b6" },
@@ -156,7 +158,10 @@ export type RewardModel =
   | "cape" | "jetpack" | "rocketboots" | "skates" | "drone" | "butterfly" | "mouse" | "bee" | "bird" | "egg" | "fishbowl" | "rocket"
   | "yarn" | "frisbee" | "dumbbell" | "block" | "championbelt" | "gradcap" | "doppi"
   // Mashina tuningi
-  | "cone" | "bigwheels" | "spoiler" | "neon" | "racenumber" | "rims" | "roofbox" | "flames" | "nitro" | "foglights" | "horn" | "carwings";
+  | "cone" | "bigwheels" | "spoiler" | "neon" | "racenumber" | "rims" | "roofbox" | "flames" | "nitro" | "foglights" | "horn" | "carwings"
+  // Ertak malikasi sovg‘alari (RewardFairy.tsx)
+  | "ribbon" | "tiara" | "royalcape" | "bouquet" | "bluebird" | "squirrel" | "bunny" | "fawn" | "basket" | "pie" | "well" | "cuckooclock"
+  | "lantern" | "gems" | "minecart" | "mirror" | "horse" | "cottage" | "castle" | "redapple";
 export type RewardLook = { title: string; icon: LucideIcon; model: RewardModel };
 
 const L = (title: string, icon: LucideIcon, model: RewardModel): RewardLook => ({ title, icon, model });
@@ -211,6 +216,29 @@ const LOOKS: Partial<Record<MascotId, Looks>> = {
     podium: L("Nitro olov", Flame, "podium"),
     stars: L("Aylanma shohsupa", Medal, "stars"),
     rainbow: L("Uchqunlar", Sparkles, "rainbow"),
+  },
+  // Ertak malikasi: sovg‘alar shu tartibda beriladi (1 — bant ... 20 — ertak qasri)
+  muzmalika: {
+    cap: L("Qizil ipak bant", Ribbon, "ribbon"),
+    clothing: L("Moviy qushcha", Bird, "bluebird"),
+    trophy: L("Mitti olmaxon", Rat, "squirrel"),
+    ball: L("O‘rmon quyonchasi", Cat, "bunny"),
+    glasses: L("Kichkina kiyikcha", Leaf, "fawn"),
+    crown: L("O‘rmon gullari guldastasi", Flower2, "bouquet"),
+    shoes: L("To‘qilgan savatcha", Package, "basket"),
+    backpack: L("O‘rmon pirogi", Candy, "pie"),
+    belt: L("Tilaklar qudug‘i", Sparkles, "well"),
+    badge: L("Kakku soati", Bell, "cuckooclock"),
+    watch: L("Konchi fonusi", Lamp, "lantern"),
+    balloon: L("Rangli olmoslar", Hexagon, "gems"),
+    pet: L("Olmosli kon aravachasi", Box, "minecart"),
+    gift: L("Qirollik qizil plashi", Shield, "royalcape"),
+    flower: L("Yaltiroq qizil olma", Apple, "redapple"),
+    headphones: L("Sehrli ko‘zgu", Sparkles, "mirror"),
+    wings: L("Oltin malika toji", Crown, "tiara"),
+    podium: L("Oq qirollik oti", Medal, "horse"),
+    stars: L("O‘rmondagi uycha", TreeDeciduous, "cottage"),
+    rainbow: L("Ertak qasri", Trophy, "castle"),
   },
   malikacha: { cap: L("Bant", Ribbon, "bow"), clothing: L("Kapalak bo‘yinbog‘", Ribbon, "bowtie"), trophy: L("Olma", Apple, "apple"), shoes: L("Yulduz izlari", Sparkles, "stars"), backpack: L("Kapalak qanotlar", Feather, "wings"), wings: L("Malika plashi", Shield, "cape"), watch: L("Kapalak", Bug, "butterfly"), pet: L("Qushcha do‘st", Bird, "bird") },
   bulutcha: { cap: L("Bant", Ribbon, "bow"), trophy: L("Konfet", Candy, "lollipop"), shoes: L("Yulduz izlari", Sparkles, "stars"), pet: L("Kapalak", Bug, "butterfly") },

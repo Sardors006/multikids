@@ -17,9 +17,23 @@ import matem2 from "./matematika-1-2.js";
 import tabiiy1 from "./tabiiy-fanlar-1-1.js";
 import tabiiy2 from "./tabiiy-fanlar-1-2.js";
 import ingliz1 from "./ingliz-tili-1.js";
+// 4-sinf
+import matem41 from "./matematika-4-1.js";
+import matem42 from "./matematika-4-2.js";
+import matem43 from "./matematika-4-3.js";
+import onaTili41 from "./ona-tili-4-1.js";
+import onaTili42 from "./ona-tili-4-2.js";
+import onaTili43 from "./ona-tili-4-3.js";
+import oqish41 from "./oqish-4-1.js";
+import tabiiy41 from "./tabiiy-fanlar-4-1.js";
+import rus4 from "./rus-tili-4.js";
+import ingliz4 from "./ingliz-tili-4.js";
 
 export const BOOK_QUIZ_LENGTH = 10;
-const RAW = [alifbe, onaTili1, onaTili2, oqish1, oqish2, matem1, matem2, tabiiy1, tabiiy2, ingliz1];
+const RAW = [
+  alifbe, onaTili1, onaTili2, oqish1, oqish2, matem1, matem2, tabiiy1, tabiiy2, ingliz1,
+  onaTili41, onaTili42, onaTili43, oqish41, matem41, matem42, matem43, tabiiy41, rus4, ingliz4,
+];
 
 /** Matnni { uz, ru } ko‘rinishiga keltiradi. */
 const bi = (v) => (typeof v === "string" ? { uz: v, ru: v } : { uz: v.uz, ru: v.ru ?? v.uz });

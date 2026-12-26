@@ -102,7 +102,7 @@ export function levelBounds(level) {
 // --- Holatni javoblar tarixidan qayta hisoblash ---
 /** answers: [{ isCorrect }] pozitsiya tartibida. Har bir qadam uchun mukofot hodisasi ham qaytadi. */
 /** Mukofotlari qat’iy tartibda beriladigan qahramonlar (Sport mashina: 1-tuning, 2-tuning, …). */
-export const ORDERED_REWARD_MASCOTS = new Set(["sportcar"]);
+export const ORDERED_REWARD_MASCOTS = new Set(["sportcar", "muzmalika"]);
 export const replayOptsFor = (child) => ({ ordered: ORDERED_REWARD_MASCOTS.has(child?.mascot) });
 
 /**
