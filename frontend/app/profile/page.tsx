@@ -3,11 +3,13 @@
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Lock, LockOpen, Monitor, Moon, Sun, Volume2 } from "lucide-react";
-import { AppHeader, Alert, Button, Card, Field, Ico, PageLoader } from "@/components/ui";
+import { AppHeader, Alert, Button, Card, Field, Ico } from "@/components/ui";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { GRADES, charactersFor, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { useCurriculum } from "@/lib/curriculum";
+import { useMissingGlbHeroes } from "@/lib/glbHeroes";
 import { useAuth, useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 import { api, ApiError, childStore, parentStore, type Gender, type HeroInfo } from "@/lib/api";
 import { KidFace } from "@/components/KidFace";
 import Link from "next/link";
@@ -16,7 +18,7 @@ import { readAppearance, saveAppearance, type FontSize, type Theme } from "@/lib
 
 export default function ProfilePage() {
   const user = useRequireUser();
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall />;
   return <ProfileForm key={user.id} />;
 }
 
@@ -153,6 +155,7 @@ function GradeChangeDialog({ current, onClose }: { current: Grade; onClose: () =
 }
 
 function ProfileForm() {
+  const missingGlb = useMissingGlbHeroes();
   const t = useT();
   const [changingGrade, setChangingGrade] = useState(false);
   const { user, updateProfile } = useAuth();
@@ -207,7 +210,7 @@ function ProfileForm() {
           <div>
             <p className="mb-2 text-sm font-bold text-slate-700">{t("Qahramon")}</p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {charactersFor(gender, user!.profile.mascot).map((c) => (
+              {charactersFor(gender, user!.profile.mascot).filter((c) => !missingGlb.has(c.id) || c.id === user!.profile.mascot).map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setMascot(c.id)}

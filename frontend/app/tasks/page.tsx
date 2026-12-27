@@ -8,6 +8,7 @@ import { CalendarDays, Check, Target, X, Zap } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Ico, PageLoader } from "@/components/ui";
 import { api, type DailyData, type WeeklyData } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 import { confetti, playSound } from "@/lib/effects";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -75,7 +76,7 @@ export default function TasksPage() {
     }
   }
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall />;
   return (
     <>
       <AppHeader />

@@ -4,14 +4,15 @@ import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CircleCheckBig, Flame, Hand, Lock, Medal, NotebookPen, Play, Rocket, Star, Target, Zap, type LucideIcon } from "lucide-react";
-import { AppHeader, Alert, Card, Ico, PageLoader, btnClass } from "@/components/ui";
+import { CircleCheckBig, Flame, Hand, Lock, Medal, NotebookPen, Play, Rocket, Star, Swords, Target, Zap, type LucideIcon } from "lucide-react";
+import { AppHeader, Alert, Card, Ico, btnClass } from "@/components/ui";
 import { MascotView } from "@/components/MascotView";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { CHARACTER_BY_ID, rewardLook, SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
 import { api, type Progress } from "@/lib/api";
 import { ParentCorner, ParentMessageModal, useChildExtras } from "@/components/ChildExtras";
 import { useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 
 export default function Dashboard() {
   const t = useT();
@@ -27,7 +28,7 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, [user]);
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall title="Bolangiz uchun shaxsiy sahifa" text="Ro‘yxatdan o‘tgach bu yerda qahramon, ball, kunlik seriya va oxirgi natijalar ko‘rinadi." />;
   const { mascot, grade, subject } = user.profile as { [K in keyof typeof user.profile]: NonNullable<(typeof user.profile)[K]> };
   const subj = SUBJECT_BY_ID[subject];
   const worn = user.child?.equipped ?? [];
@@ -120,6 +121,17 @@ export default function Dashboard() {
               </Link>
             </div>
           </section>
+
+          <Link href="/duel" className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-2 ring-rose-100 transition hover:ring-rose-300">
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-rose-100 text-rose-600">
+              <Swords aria-hidden className="size-7" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-black text-blue-950">{t("Duel: boshqa bola bilan bellash!")}</span>
+              <span className="block text-sm font-semibold text-slate-600">{t("60 soniya, bir xil savollar — kim ko‘proq to‘g‘ri javob beradi?")}</span>
+            </span>
+            <span className="hidden rounded-xl bg-rose-600 px-4 py-2 font-extrabold text-white sm:block">{t("O‘ynash")}</span>
+          </Link>
 
           <div className="grid grid-cols-3 gap-3">
             {statCards.map((s, i) => (

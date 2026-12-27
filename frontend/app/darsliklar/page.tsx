@@ -8,7 +8,8 @@ import { KidQuiz } from "@/components/KidQuiz";
 import { ChapterAccordion, LessonCard, ReviewBanner, lessonVisual, reviewTitle, shortTitle, useLessonProgress } from "@/components/LessonList";
 import { api, ApiError, type Bi, type Book, type BookQuiz, type BookTopic, type User } from "@/lib/api";
 import { REST_CODES, RestScreen } from "@/components/ChildExtras";
-import { useRequireUser } from "@/lib/auth";
+import { useAuth, useRequireUser } from "@/lib/auth";
+import { SignupPrompt } from "@/components/AuthWall";
 import { SUBJECTS, type Subject } from "@/lib/data";
 import { useBi, useT } from "@/lib/i18n";
 
@@ -25,6 +26,16 @@ function useBookText() {
 export default function TextbooksPage() {
   const t = useT();
   const user = useRequireUser();
+  const { loading } = useAuth();
+  // Mehmon darsliklar va mavzularni ko‘radi (sinfni o‘zi tanlaydi); mashq boshlash uchun ro‘yxatdan o‘tish taklif qilinadi.
+  const guest = !loading && !user;
+  // Mehmon sahifasi faqat auth tekshirilgach (brauzerda) chiziladi, shuning uchun localStorage'ni darhol o‘qish xavfsiz.
+  const [guestGrade, setGuestGrade] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const g = Number(localStorage.getItem(GUEST_GRADE_KEY));
+    return [1, 2, 3, 4].includes(g) ? g : 1;
+  });
+  const [signup, setSignup] = useState(false);
   const [books, setBooks] = useState<Book[] | null>(null);
   const [subject, setSubject] = useState<Subject | null>(null);
   const [quiz, setQuiz] = useState<BookQuiz | null>(null);
@@ -33,9 +44,9 @@ export default function TextbooksPage() {
   const [rest, setRest] = useState<{ code: string; message: string } | null>(null);
 
   // Faqat o‘quvchining sinfiga mos darsliklar; sinf almashsa — qayta yuklanadi.
-  const grade = user?.profile.grade ?? null;
+  const grade = user ? user.profile.grade : guest ? guestGrade : null;
   const childId = user?.child?.id ?? null;
-  const ready = !!user;
+  const ready = !!user || guest;
   const scope = `${grade}|${childId}`;
   const [seenScope, setSeenScope] = useState(scope);
   if (seenScope !== scope) {
@@ -47,12 +58,17 @@ export default function TextbooksPage() {
   }
   useEffect(() => {
     if (!ready) return;
-    api<{ books: Book[] }>("/api/books")
+    api<{ books: Book[] }>(user ? "/api/books" : `/api/books?grade=${grade}`)
       .then((r) => setBooks(r.books))
       .catch((e) => setError(e instanceof Error ? e.message : t("Yuklab bo‘lmadi")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, scope, t]);
 
   async function start(topicId: string, q = "") {
+    if (!user) {
+      setSignup(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -66,7 +82,7 @@ export default function TextbooksPage() {
     }
   }
 
-  if (!user) return <PageLoader />;
+  if (!user && !guest) return <PageLoader />;
   if (rest)
     return (
       <>
@@ -77,7 +93,7 @@ export default function TextbooksPage() {
       </>
     );
 
-  if (quiz)
+  if (quiz && user)
     return (
       <>
         <AppHeader />
@@ -98,12 +114,45 @@ export default function TextbooksPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6">
         {error && <Alert>{error}</Alert>}
+        {guest && !subject && (
+          <GuestGradePicker
+            grade={guestGrade}
+            onPick={(g) => {
+              setGuestGrade(g);
+              localStorage.setItem(GUEST_GRADE_KEY, String(g));
+            }}
+          />
+        )}
         {!books && !error && <PageLoader />}
         {books && books.length === 0 && <GradeLocked grade={grade} />}
-        {books && books.length > 0 && !subject && <SubjectModules books={books} grade={grade} hidden={user.child?.hiddenSubjects ?? []} onPick={setSubject} />}
-        {books && subject && <TopicSearch user={user} subject={subject} books={books.filter((b) => b.subject === subject)} busy={busy} onBack={() => setSubject(null)} onStart={start} />}
+        {books && books.length > 0 && !subject && <SubjectModules books={books} grade={grade} hidden={user?.child?.hiddenSubjects ?? []} onPick={setSubject} />}
+        {books && subject && <TopicSearch userId={user?.id ?? "guest"} grade={grade} subject={subject} books={books.filter((b) => b.subject === subject)} busy={busy} onBack={() => setSubject(null)} onStart={start} />}
       </main>
+      <SignupPrompt open={signup} onClose={() => setSignup(false)} reason="Darslik bo‘yicha mashqlarni yechish, ball va yulduzlar to‘plash uchun hisob kerak. Bu bepul." />
     </>
+  );
+}
+
+const GUEST_GRADE_KEY = "multikids-guest-grade";
+
+/** Mehmon uchun: qaysi sinf darsliklarini ko‘rish. */
+function GuestGradePicker({ grade, onPick }: { grade: number; onPick: (g: number) => void }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-100">
+      <span className="px-1 font-extrabold text-blue-950">{t("Sinfni tanlang:")}</span>
+      {[1, 2, 3, 4].map((g) => (
+        <button
+          key={g}
+          type="button"
+          aria-pressed={grade === g}
+          onClick={() => onPick(g)}
+          className={`min-h-10 rounded-xl px-4 font-extrabold transition ${grade === g ? "bg-blue-600 text-white" : "bg-white text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100"}`}
+        >
+          {t("{n}-sinf", { n: g })}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -116,7 +165,7 @@ function GradeLocked({ grade }: { grade: number | null }) {
         <Lock aria-hidden className="size-10" strokeWidth={2.25} />
       </span>
       <h1 className="mt-5 text-2xl font-black text-blue-950">{grade ? t("{n}-sinf darsliklari tez orada", { n: grade }) : t("Darsliklar tez orada")}</h1>
-      <p className="mt-2 max-w-md font-semibold text-slate-600">{t("Hozircha darsliklar faqat 1-sinf uchun bor. Sinfingiz darsliklari qo‘shilgach, bu bo‘lim o‘zi ochiladi.")}</p>
+      <p className="mt-2 max-w-md font-semibold text-slate-600">{t("Hozircha darsliklar 1- va 4-sinf uchun bor. Sinfingiz darsliklari qo‘shilgach, bu bo‘lim o‘zi ochiladi.")}</p>
     </div>
   );
 }
@@ -177,7 +226,7 @@ function SubjectModules({ books, grade, hidden, onPick }: { books: Book[]; grade
 }
 
 /** 2-qadam: fan moduli ichida mavzuni qidirish. Har bir dars — alohida mavzu; nomi va savollar matni (o‘zbekcha va ruscha) bo‘yicha izlanadi. */
-function TopicSearch({ user, subject, books, busy, onBack, onStart }: { user: User; subject: Subject; books: Book[]; busy: boolean; onBack: () => void; onStart: (topicId: string, q?: string) => void }) {
+function TopicSearch({ userId, grade, subject, books, busy, onBack, onStart }: { userId: string; grade: number | null; subject: Subject; books: Book[]; busy: boolean; onBack: () => void; onStart: (topicId: string, q?: string) => void }) {
   const t = useT();
   const bt = useBookText();
   const meta = SUBJECTS.find((s) => s.id === subject)!;
@@ -186,14 +235,14 @@ function TopicSearch({ user, subject, books, busy, onBack, onStart }: { user: Us
   const [topics, setTopics] = useState<BookTopic[] | null>(null);
   const [searched, setSearched] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const { done } = useLessonProgress(user.id);
+  const { done } = useLessonProgress(userId);
   const [browseOpen, setBrowseOpen] = useState<Set<string> | null>(null);
   const [searchClosed, setSearchClosed] = useState<Set<string>>(new Set());
   const [browseTopics, setBrowseTopics] = useState<BookTopic[]>([]);
 
   useEffect(() => {
     const q = query.trim();
-    const params = new URLSearchParams({ subject });
+    const params = new URLSearchParams({ subject, ...(grade ? { grade: String(grade) } : {}) });
     if (bookId) params.set("book", bookId);
     if (q) params.set("q", q);
     const timer = setTimeout(
@@ -211,7 +260,7 @@ function TopicSearch({ user, subject, books, busy, onBack, onStart }: { user: Us
       q ? 250 : 0,
     );
     return () => clearTimeout(timer);
-  }, [query, subject, bookId, t]);
+  }, [query, subject, bookId, grade, t]);
 
   // Darslik → bo‘lim → darslar. Qidiruvda bo‘limlar natijalar tartibida, mos dars bor bo‘limlar ochiq.
   const groups = books

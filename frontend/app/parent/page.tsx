@@ -9,6 +9,7 @@ import { GRADES, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data";
 import { api, ApiError, childStore, isPending, parentStore, waitApproval } from "@/lib/api";
 import { dateLocale, useI18n } from "@/lib/i18n";
 import { useAuth, useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 import { ParentTools } from "@/components/parent/ParentTools";
 
 type Overview = {
@@ -513,7 +514,7 @@ export default function ParentPage() {
     setUnlocked(false);
   }, []);
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall title="Ota-onalar kabineti" text="Bolaning natijalari, kuchsiz mavzular, vaqt chegarasi va Telegram hisobot — ro‘yxatdan o‘tgach ochiladi." />;
   return (
     <>
       <AppHeader />

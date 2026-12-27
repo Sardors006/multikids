@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import { PartyPopper, TriangleAlert } from "lucide-react";
 import { Alert, Button, Card, Field, Ico, Logo } from "./ui";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { nextStepFor, useAuth } from "@/lib/auth";
+import { afterAuthPath, useAuth } from "@/lib/auth";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Email manzilni to‘g‘ri kiriting"),
@@ -36,7 +36,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    if (!loading && user && !busy) router.replace(nextStepFor(user));
+    if (!loading && user && !busy) router.replace(afterAuthPath(user));
   }, [user, loading, busy, router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -60,7 +60,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setSuccess(true);
         await new Promise((r) => setTimeout(r, 900));
       }
-      router.replace(nextStepFor(u));
+      router.replace(afterAuthPath(u));
     } catch (err) {
       setServerError(err instanceof Error ? err.message : t("Xatolik yuz berdi"));
       setBusy(false);
@@ -73,6 +73,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <Logo />
         <LanguageSwitcher />
       </div>
+      <Link href="/" className="-mt-2 self-start text-sm font-bold text-blue-700 hover:underline">
+        ← {t("Saytni ro‘yxatdan o‘tmasdan ko‘rish")}
+      </Link>
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <Card>
           <h1 className="text-2xl font-black text-blue-950">{mode === "login" ? t("Qaytganingdan xursandmiz!") : t("Xush kelibsiz!")}</h1>

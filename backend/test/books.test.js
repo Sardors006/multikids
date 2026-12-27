@@ -59,7 +59,8 @@ test("1-sinf mini-o‘yinlari: harf va o‘qish darslari turiga qarab, savollar 
 
 test("darsliklar API: ro‘yxat, dars bo‘yicha mashq (javobsiz, ikki tilda), serverda tekshirish", async () => {
   const { token } = await t.signup("books");
-  assert.equal((await t.call("GET", "/api/books")).status, 401, "kirishsiz yopiq");
+  // Mehmon ro‘yxatni ko‘radi (1-sinf), lekin mashq boshlay olmaydi
+  assert.ok((await t.call("GET", "/api/books")).body.books.every((b) => b.grade === 1), "mehmonga 1-sinf");
 
   const list = (await t.call("GET", "/api/books", { token })).body.books;
   assert.deepEqual(list.map((b) => b.id), ["alifbe-1", "ona-tili-1-1", "ona-tili-1-2", "oqish-1-1", "oqish-1-2", "matematika-1-1", "matematika-1-2", "tabiiy-fanlar-1-1", "tabiiy-fanlar-1-2", "ingliz-tili-1"]);

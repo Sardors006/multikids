@@ -9,6 +9,7 @@ import { rewardLook, SUBJECT_BY_ID, gradeLabel, type Subject } from "@/lib/data"
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { api, type Progress } from "@/lib/api";
 import { useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 
 export default function ProgressPage() {
   const t = useT();
@@ -21,7 +22,7 @@ export default function ProgressPage() {
     if (user) api<Progress>("/api/progress").then(setData).catch((e) => setError(e.message));
   }, [user]);
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall title="Natijalar saqlanishi uchun hisob kerak" />;
   return (
     <>
       <AppHeader />

@@ -17,6 +17,7 @@ import { confetti, playSound } from "@/lib/effects";
 import { useOnline } from "@/lib/online";
 import { api, ApiError, type NewAchievement, type AnswerResult, type QuizMode, type QuizQuestion, type QuizResult, type QuizSession, type QuizState, type TestId } from "@/lib/api";
 import { useAuth, useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 
 const EMPTY: QuizState = { answered: 0, correct: 0, incorrect: 0, score: 0, streak: 0, equipped: [], earned: [] };
 const LETTERS = ["A", "B", "C", "D"];
@@ -352,7 +353,7 @@ export default function QuizPage() {
     await finish(session.sessionId);
   }
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall title="Test yechish uchun ro‘yxatdan o‘ting" />;
   if (rest)
     return (
       <>

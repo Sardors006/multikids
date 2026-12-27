@@ -10,6 +10,7 @@ import { SUBJECT_BY_ID, gradeLabel } from "@/lib/data";
 import { SubjectBadge } from "@/components/SubjectBadge";
 import { api, type Progress, type TestInfo } from "@/lib/api";
 import { useRequireUser } from "@/lib/auth";
+import { AuthWall } from "@/components/AuthWall";
 
 const LEVEL_COLORS = ["bg-emerald-100 text-emerald-800", "bg-lime-100 text-lime-800", "bg-amber-100 text-amber-800", "bg-orange-100 text-orange-800", "bg-red-100 text-red-800"];
 
@@ -98,7 +99,7 @@ export default function TestsPage() {
       .catch(() => {});
   }, [user]);
 
-  if (!user) return <PageLoader />;
+  if (!user) return <AuthWall title="5 bosqichli testlar" text="Har bir fan bo‘yicha osondan qiyinga 5 bosqich, aralash test va sinov imtihoni. Ball va mukofotlar saqlanishi uchun ro‘yxatdan o‘ting." />;
   const subj = SUBJECT_BY_ID[user.profile.subject!];
   const levels = tests?.filter((x) => x.kind === "level") ?? [];
   const others = tests?.filter((x) => x.kind !== "level") ?? [];

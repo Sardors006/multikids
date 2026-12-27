@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { loginViaApi } from "./helpers";
 
 // Telefon va planshetda: gorizontal skroll yo‘q, sahifalar xatosiz ochiladi, tugmalar barmoq uchun yetarli.
-const PUBLIC = ["/", "/login", "/register", "/forgot", "/privacy", "/offline"];
-const AUTHED = ["/dashboard", "/tests", "/tasks", "/profile", "/progress", "/parent"];
+const PUBLIC = ["/", "/login", "/register", "/forgot", "/privacy", "/offline", "/darsliklar", "/duel", "/progress"];
+const AUTHED = ["/dashboard", "/tests", "/tasks", "/profile", "/progress", "/parent", "/duel", "/darsliklar"];
 
 async function checkPage(page: Page, path: string) {
   const errors: string[] = [];

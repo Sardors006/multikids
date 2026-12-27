@@ -1,10 +1,23 @@
 import { test, expect } from "@playwright/test";
 import { API, loginViaApi, playQuiz, answerCurrent, uniqueEmail } from "./helpers";
 
-test("bosh sahifa yo‘q: mehmon ro‘yxatdan o‘tishga, kirgan foydalanuvchi o‘z sahifasiga yo‘naltiriladi", async ({ page, request }) => {
+test("mehmon: bosh sahifa ochiq (namunaviy savollar), shaxsiy bo‘limda ro‘yxatdan o‘tish taklifi; kirgan foydalanuvchi o‘z sahifasiga", async ({ page, request }) => {
   await page.goto("/");
-  await page.waitForURL("**/register");
-  await expect(page.getByRole("button", { name: "Ro‘yxatdan o‘tish" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /O‘yin orqali o‘qish/ })).toBeVisible();
+  await expect(page.getByText(/Savol 1 \/ 5/)).toBeVisible();
+  // Namunaviy savolga javob — natija darhol ko‘rinadi
+  await page.locator("#sinab-koring button").filter({ hasText: /\S/ }).nth(4).click();
+  await expect(page.getByText(/^(To‘g‘ri!|Noto‘g‘ri\.)/)).toBeVisible();
+  // Darsliklar: ro‘yxatdan o‘tmasdan ko‘rish mumkin
+  await page.goto("/darsliklar");
+  await page.getByRole("button", { name: "4-sinf" }).click();
+  await expect(page.getByText(/3 ta darslik · \d+ ta mavzu/).first()).toBeVisible();
+  // Shaxsiy bo‘lim — haydab chiqarilmaydi, taklif ko‘rsatiladi
+  await page.goto("/progress");
+  await expect(page.getByRole("heading", { name: "Natijalar saqlanishi uchun hisob kerak" })).toBeVisible();
+  await page.goto("/duel");
+  await page.getByRole("button", { name: /Raqib topish/ }).click();
+  await expect(page.getByRole("heading", { name: "Davom etish uchun ro‘yxatdan o‘ting" })).toBeVisible();
 
   await loginViaApi(page, request);
   await page.goto("/");
@@ -14,8 +27,7 @@ test("bosh sahifa yo‘q: mehmon ro‘yxatdan o‘tishga, kirgan foydalanuvchi o
 test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → natija → saqlanish → do‘kon → ota-ona", async ({ page }) => {
   const email = uniqueEmail();
   // Bosh sahifa yo‘q: mehmon darhol ro‘yxatdan o‘tishga yo‘naltiriladi; modul onboarding'da tanlanadi
-  await page.goto("/");
-  await page.waitForURL("**/register");
+  await page.goto("/register");
   await page.getByLabel("Ismingiz").fill("Aziz");
   await page.getByLabel("Email manzil").fill(email);
   await page.getByLabel("Parol", { exact: true }).fill("secret123");
@@ -49,7 +61,7 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByRole("radio", { name: /Matematika/ }).click();
   await page.getByRole("button", { name: "Darsni boshlash" }).click();
   await page.waitForURL("**/dashboard");
-  await expect(page.getByText("Salom, Aziz!")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Salom, Aziz!" })).toBeVisible();
   await expect(page.locator(".app-sidebar").first()).toBeAttached();
 
   // Testlar ro‘yxati: 5 bosqich, faqat birinchisi ochiq
@@ -304,7 +316,7 @@ test("faqat 1–4-sinflar: onboarding'da modul tanlovi yo‘q, sinf almashtirish
 test("til almashtirish: ruscha va o‘zbekcha kirill, tanlov saqlanadi, aralash til yo‘q", async ({ page, request }) => {
   await loginViaApi(page, request);
   await page.goto("/dashboard");
-  await expect(page.getByText("Salom, Aziz!")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Salom, Aziz!" })).toBeVisible();
 
   await page.getByRole("radio", { name: "RU", exact: true }).first().click();
   await expect(page.getByText("Привет, Aziz!")).toBeVisible();

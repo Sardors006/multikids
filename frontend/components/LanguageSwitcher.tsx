@@ -21,7 +21,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
             // Serverda faqat "uz" va "ru" saqlanadi (kirill — o‘zbek tilining yozuvi, matn mijozda o‘giriladi)
             if (user) void updateProfile({ locale: l.id === "ru" ? "ru" : "uz" }).catch(() => {});
           }}
-          className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition ${locale === l.id ? "bg-white text-blue-950 shadow-sm" : "text-slate-600 hover:text-blue-900"}`}
+          className={`grid min-h-8 min-w-9 place-items-center rounded-full px-2.5 py-1 text-xs font-extrabold transition ${locale === l.id ? "bg-white text-blue-950 shadow-sm" : "text-slate-600 hover:text-blue-900"}`}
         >
           {l.short}
         </button>

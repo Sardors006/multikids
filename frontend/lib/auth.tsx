@@ -110,15 +110,38 @@ export function nextStepFor(user: User) {
   return "/dashboard";
 }
 
-/** Himoyalangan sahifalar uchun: tizimga kirmaganni /login ga, onboardingni tugatmaganni /onboarding ga yo'naltiradi. */
+// Mehmon biror amalni boshlamoqchi bo‘lib ro‘yxatdan o‘tsa/kirsa — o‘sha sahifaga qaytadi.
+const NEXT_KEY = "multikids-next";
+export function rememberNext(path: string) {
+  try {
+    if (path.startsWith("/") && !path.startsWith("//")) sessionStorage.setItem(NEXT_KEY, path);
+  } catch {}
+}
+/** Kirish/onboardingdan keyin qayerga: saqlangan sahifa (bir marta) yoki odatdagi qadam. */
+export function afterAuthPath(user: User) {
+  const step = nextStepFor(user);
+  if (step !== "/dashboard") return step;
+  try {
+    const next = sessionStorage.getItem(NEXT_KEY);
+    sessionStorage.removeItem(NEXT_KEY);
+    if (next && next.startsWith("/") && !next.startsWith("//") && !/^\/(login|register|onboarding)/.test(next)) return next;
+  } catch {}
+  return step;
+}
+
+/**
+ * Shaxsiy sahifalar uchun: onboardingni tugatmaganni /onboarding ga yo'naltiradi.
+ * Mehmon (tizimga kirmagan) yo'naltirilmaydi — sahifa o'rniga <AuthWall /> (ro'yxatdan o'tish taklifi) ko'rsatiladi.
+ */
 export function useRequireUser({ onboarded = true } = {}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const ready = !!user && (!onboarded || nextStepFor(user) === "/dashboard");
   useEffect(() => {
     if (loading) return;
-    if (!user) router.replace("/login");
-    else if (onboarded && nextStepFor(user) !== "/dashboard") router.replace("/onboarding");
+    if (!user) {
+      if (!onboarded) router.replace("/register");
+    } else if (onboarded && nextStepFor(user) !== "/dashboard") router.replace("/onboarding");
   }, [user, loading, onboarded, router]);
   return ready ? user : null;
 }

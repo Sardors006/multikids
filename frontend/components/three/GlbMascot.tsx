@@ -15,7 +15,8 @@ import type { MascotProps, Mood } from "./Mascot";
 // yo‘q yoki buzuq bo‘lsa — kod bilan yasalgan versiya ishlaydi. Qo‘llanma: public/models/README.md
 
 /** Qaysi qahramonlar uchun tayyor model qidiriladi (boshqalar uchun keraksiz so‘rov yuborilmaydi). */
-export const GLB_HEROES: MascotId[] = ["minioncha", "sportcar", "malikacha", "muzmalika"];
+import { GLB_HEROES } from "@/lib/glbHeroes";
+export { GLB_HEROES };
 
 const glbUrl = (id: MascotId) => `/models/${id}.glb`;
 const availability = new Map<string, boolean>();

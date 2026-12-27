@@ -16,6 +16,7 @@ import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWe
 import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
 import { listBooks, searchTopics, startBookQuiz, checkBookAnswer } from "./books/index.js";
+import { findDuel, createRoom, joinRoom, getDuel, answerDuel, reactDuel, leaveDuel, duelLobby } from "./duel.js";
 import {
   STICKERS, recordVisit, assertCanStudy, settingsOf, updateSettings, weeklyReport, weakAreas, visits, compareChildren,
   listGoals, createGoal, deleteGoal, sendMessage, listMessages, markMessageSeen, childExtras, emailWeeklyReport, personOf,
@@ -68,6 +69,7 @@ const RATE_MAX = Number(process.env.RATE_LIMIT_MAX) || 20;
 const VERCEL_ORIGIN = /^https:\/\/multikids[\w-]*\.vercel\.app$/;
 
 const app = express();
+app.disable("x-powered-by"); // server turi oshkor qilinmaydi
 // Vercel orqasida haqiqiy mijoz IP si X-Forwarded-For dan olinadi (cheklovlar IP bo‘yicha ishlaydi).
 app.set("trust proxy", 1);
 // Token Authorization sarlavhasida yuboriladi (cookie emas), shuning uchun loyiha domenlarini ruxsat etish xavfsiz.
@@ -106,6 +108,16 @@ async function auth(req, _res, next) {
   // Kirish tarixi (ota-ona bo‘limi so‘rovlari hisoblanmaydi); xato bo‘lsa so‘rov to‘xtamaydi
   if (!req.path.startsWith("/api/parent")) recordVisit(req.child, req.headers["user-agent"]).catch((e) => console.error("Kirish tarixi yozilmadi:", e.message));
   next();
+}
+
+/** Mehmon ham ko‘ra oladigan sahifalar uchun: token bo‘lsa — auth, bo‘lmasa req.user = null. */
+async function optionalAuth(req, res, next) {
+  if (!req.headers.authorization) {
+    req.user = null;
+    req.child = null;
+    return next();
+  }
+  return auth(req, res, next);
 }
 
 // Urinishlar cheklovi bazada saqlanadi (rateLimit.js) — serverless nusxalari orasida umumiy.
@@ -333,13 +345,74 @@ app.get("/api/tests", auth, async (req, res) => {
 });
 // --- Darsliklar: maktab darsliklarining har bir darsi bo‘yicha mashqlar (matnlar { uz, ru }) ---
 const visibleTo = (child) => (x) => !(child.hidden_subjects ?? []).includes(x.subject); // ota-ona yopgan fanlar ko‘rinmaydi
-app.get("/api/books", auth, async (req, res) => res.json({ books: listBooks(req.child.grade).filter(visibleTo(req.child)) }));
-app.get("/api/books/search", auth, async (req, res) => {
+// Mehmon (tizimga kirmagan) darsliklar ro‘yxatini va mavzularni ?grade= bo‘yicha ko‘ra oladi; mashq yechish uchun kirish kerak.
+const guestGrade = (req) => {
+  const g = Number(req.query.grade ?? 1);
+  if (!GRADES.includes(g)) throw bad("Sinf noto‘g‘ri");
+  return g;
+};
+const bookScope = (req) => (req.child ? { grade: req.child.grade, visible: visibleTo(req.child) } : { grade: guestGrade(req), visible: () => true });
+app.get("/api/books", optionalAuth, async (req, res) => {
+  const { grade, visible } = bookScope(req);
+  res.json({ books: listBooks(grade).filter(visible) });
+});
+app.get("/api/books/search", optionalAuth, async (req, res) => {
   const parsed = z.object({ subject: z.enum(SUBJECTS).optional(), book: z.string().max(40).optional(), q: z.string().max(60).optional() }).safeParse(req.query);
   if (!parsed.success) throw bad("Qidiruv so‘rovi noto‘g‘ri");
-  const hiddenBooks = new Set(listBooks(req.child.grade).filter((b) => !visibleTo(req.child)(b)).map((b) => b.id));
-  res.json({ topics: searchTopics({ ...parsed.data, grade: req.child.grade }).filter((x) => !hiddenBooks.has(x.bookId)) });
+  const { grade, visible } = bookScope(req);
+  const hiddenBooks = new Set(listBooks(grade).filter((b) => !visible(b)).map((b) => b.id));
+  res.json({ topics: searchTopics({ ...parsed.data, grade }).filter((x) => !hiddenBooks.has(x.bookId)) });
 });
+// Bosh sahifadagi "Sinab ko‘ring": tizimga kirmasdan 5 ta namunaviy savol (ball berilmaydi, javob shu yerda tekshiriladi)
+app.get("/api/public/sample", async (req, res) => {
+  const grade = guestGrade(req);
+  const subject = req.query.subject && isOffered(grade, String(req.query.subject)) ? String(req.query.subject) : null;
+  const locale = req.query.locale === "ru" ? "ru" : "uz";
+  const { rows } = await pool.query(
+    `SELECT id, subject, prompt, options, correct_index, explanation FROM questions
+      WHERE active AND grade = $1 AND kind = 'text' AND difficulty <= 2 AND ($2::text IS NULL OR subject = $2) ORDER BY random() LIMIT 5`,
+    [grade, subject],
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({
+    questions: rows.map((q) => ({
+      id: q.id,
+      subject: q.subject,
+      prompt: q.prompt[locale] ?? q.prompt.uz,
+      options: q.options[locale] ?? q.options.uz,
+      correctIndex: q.correct_index,
+      explanation: q.explanation ? (q.explanation[locale] ?? q.explanation.uz) : null,
+    })),
+  });
+});
+
+// --- Duel: ikki o‘quvchi bir xil savollarni 60 soniyada yechadi ---
+const duelSubject = z.object({ subject: z.enum(SUBJECTS).nullable().optional(), bot: z.boolean().optional() });
+app.get("/api/duel", auth, async (req, res) => res.json(await duelLobby(req.child)));
+app.post("/api/duel/find", auth, requireConsent, rateLimit("duel-find", 60, 600), async (req, res) => {
+  const parsed = duelSubject.safeParse(req.body ?? {});
+  if (!parsed.success) throw bad("Fan noto‘g‘ri");
+  await assertCanStudy(req.child, parsed.data.subject ?? undefined);
+  res.json(await findDuel(req.child, { subject: parsed.data.subject ?? null, bot: !!parsed.data.bot }));
+});
+app.post("/api/duel/room", auth, requireConsent, rateLimit("duel-room", 30, 600), async (req, res) => {
+  const parsed = duelSubject.safeParse(req.body ?? {});
+  if (!parsed.success) throw bad("Fan noto‘g‘ri");
+  await assertCanStudy(req.child, parsed.data.subject ?? undefined);
+  res.json(await createRoom(req.child, { subject: parsed.data.subject ?? null }));
+});
+app.post("/api/duel/join", auth, requireConsent, rateLimit("duel-join", 30, 600), async (req, res) => {
+  await assertCanStudy(req.child);
+  res.json(await joinRoom(req.child, String(req.body?.code ?? "").trim()));
+});
+app.get("/api/duel/:id", auth, async (req, res) => res.json(await getDuel(req.child, req.params.id)));
+app.post("/api/duel/:id/answer", auth, async (req, res) => {
+  const parsed = z.object({ index: z.number().int().min(0), answer: z.number().int().min(0) }).safeParse(req.body);
+  if (!parsed.success) throw bad("Noto‘g‘ri javob");
+  res.json(await answerDuel(req.child, req.params.id, parsed.data));
+});
+app.post("/api/duel/:id/react", auth, async (req, res) => res.json(await reactDuel(req.child, req.params.id, String(req.body?.emoji ?? ""))));
+app.post("/api/duel/:id/leave", auth, async (req, res) => res.json(await leaveDuel(req.child, req.params.id)));
 app.get("/api/books/topics/:topic/quiz", auth, async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.slice(0, 60) : "";
   const quiz = startBookQuiz(req.params.topic, { q, grade: req.child.grade });

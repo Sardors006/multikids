@@ -44,6 +44,21 @@ const nextConfig: NextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
+      {
+        // 3D modellar katta (2–6 MB) va kamdan-kam o‘zgaradi: brauzer bir hafta saqlaydi, har kirishda qayta tekshirmaydi.
+        source: "/models/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+      {
+        // Asosiy xavfsizlik sarlavhalari: sayt boshqa saytga ramka ichida qo‘yilmaydi, MIME aldovi va ortiqcha ruxsatlar yo‘q.
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
     ];
   },
   turbopack: {

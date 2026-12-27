@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, ChartColumn, CircleAlert, CircleCheck, ClipboardList, House, Lock, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { BookOpen, ChartColumn, CircleAlert, CircleCheck, ClipboardList, House, Lock, LogIn, LogOut, Swords, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
+import { rememberNext, useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
 import { readAppearance, saveAppearance } from "@/lib/appearance";
 import { useOnline } from "@/lib/online";
@@ -171,6 +171,7 @@ const NAV_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Bosh sahifa", icon: House },
   { href: "/tests", label: "Testlar", icon: ClipboardList },
   { href: "/darsliklar", label: "Darsliklar", icon: BookOpen },
+  { href: "/duel", label: "Duel", icon: Swords },
   { href: "/progress", label: "Natijalar", icon: ChartColumn },
   { href: "/profile", label: "Profil", icon: UserRound },
   { href: "/parent", label: "Ota-onalar", icon: ShieldCheck },
@@ -182,7 +183,8 @@ const NAV_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
  */
 export function AppHeader({ locked = false }: { locked?: boolean }) {
   const t = useT();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const guest = !loading && !user;
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -219,7 +221,10 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
     logout();
     router.push("/login");
   };
-  const showNav = !!user && !locked;
+  // Mehmon ham menyuni ko‘radi (sayt ochiq); shaxsiy bo‘limlar ichida ro‘yxatdan o‘tish taklif qilinadi.
+  const showNav = (!!user || guest) && !locked;
+  const navLinks = guest ? NAV_LINKS.map((l) => (l.href === "/dashboard" ? { ...l, href: "/" } : l)) : NAV_LINKS;
+  const isActiveLink = (href: string) => (href === "/" ? pathname === "/" : isActive(href));
   const collapsed = useSyncExternalStore(subscribeSidebar, () => document.documentElement.dataset.sidebar === "collapsed", () => false);
   const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.theme === "dark", () => false);
 
@@ -249,8 +254,8 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
       )}
       {showNav && (
         <nav aria-label={t("Asosiy menyu")} className="flex flex-col items-center gap-1.5 border-t border-blue-100 pt-4">
-          {NAV_LINKS.map((l) => {
-            const on = isActive(l.href);
+          {navLinks.map((l) => {
+            const on = isActiveLink(l.href);
             return (
               <Link
                 key={l.href}
@@ -276,7 +281,12 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
         >
           {dark ? <Moon aria-hidden className="size-5" /> : <Sun aria-hidden className="size-5 text-amber-500" />}
         </button>
-        {showNav && (
+        {guest && (
+          <Link href="/login" onClick={() => rememberNext(pathname)} aria-label={t("Kirish")} title={t("Kirish")} className="grid size-10 place-items-center rounded-xl bg-blue-600 text-white hover:bg-blue-500">
+            <LogIn aria-hidden className="size-5" />
+          </Link>
+        )}
+        {showNav && user && (
           <>
             <span title={user.name} aria-hidden className="grid size-10 place-items-center rounded-full bg-blue-600 text-lg font-black text-white">
               {user.name.slice(0, 1).toUpperCase()}
@@ -315,8 +325,8 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
       )}
       {showNav && (
         <nav aria-label={t("Asosiy menyu")} className="flex flex-col gap-1.5">
-          {NAV_LINKS.map((l) => {
-            const on = isActive(l.href);
+          {navLinks.map((l) => {
+            const on = isActiveLink(l.href);
             return (
               <Link
                 key={l.href}
@@ -338,7 +348,20 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
           {!onNavigate && <LanguageSwitcher />}
           <ThemeToggle />
         </div>
-        {showNav && (
+        {guest && (
+          <div className="space-y-2 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-100">
+            <p className="text-sm font-bold text-slate-600">{t("Natijalar saqlanishi uchun hisob oching")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href="/register" onClick={() => { rememberNext(pathname); onNavigate?.(); }} className="grid min-h-11 place-items-center rounded-xl bg-blue-600 px-2 text-center text-sm font-extrabold text-white hover:bg-blue-500">
+                {t("Ro‘yxatdan o‘tish")}
+              </Link>
+              <Link href="/login" onClick={() => { rememberNext(pathname); onNavigate?.(); }} className="grid min-h-11 place-items-center rounded-xl bg-white px-2 text-sm font-extrabold text-blue-700 ring-2 ring-blue-200 hover:ring-blue-300">
+                {t("Kirish")}
+              </Link>
+            </div>
+          </div>
+        )}
+        {showNav && user && (
           <div className="flex items-center gap-3 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-100">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-600 text-lg font-black text-white">
               {user.name.slice(0, 1).toUpperCase()}
@@ -346,7 +369,7 @@ export function AppHeader({ locked = false }: { locked?: boolean }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-extrabold text-blue-950">{user.name}</p>
               {user.child && (
-                <p className="truncate text-xs font-bold text-slate-500">
+                <p className="text-xs font-bold leading-snug text-slate-500">
                   {t("{n}-daraja", { n: user.child.level })} · {t(user.child.levelTitle)}
                 </p>
               )}

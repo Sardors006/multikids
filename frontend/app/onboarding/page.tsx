@@ -10,16 +10,18 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { MascotView } from "@/components/MascotView";
 import { CHARACTER_BY_ID, GRADES, charactersFor, type Grade, type MascotId, type Subject } from "@/lib/data";
-import { useAuth, useRequireUser } from "@/lib/auth";
+import { afterAuthPath, useAuth, useRequireUser } from "@/lib/auth";
 import { api, type Gender, type HeroInfo } from "@/lib/api";
 import { KidFace } from "@/components/KidFace";
 import { useCurriculum } from "@/lib/curriculum";
+import { useMissingGlbHeroes } from "@/lib/glbHeroes";
 
 type Step = "gender" | "character" | "welcome" | "grade" | "subject";
 
 export default function Onboarding() {
   const t = useT();
   const user = useRequireUser({ onboarded: false });
+  const missingGlb = useMissingGlbHeroes();
   const { updateProfile, logout } = useAuth();
   const router = useRouter();
   const curriculum = useCurriculum();
@@ -59,8 +61,8 @@ export default function Onboarding() {
     setBusy(true);
     setError("");
     try {
-      await updateProfile(patch);
-      if (next === "done") router.push("/dashboard");
+      const fresh = await updateProfile(patch);
+      if (next === "done") router.push(afterAuthPath(fresh));
       else setStep(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("Saqlab bo‘lmadi"));
@@ -150,7 +152,7 @@ export default function Onboarding() {
                 <p className="mb-6 text-center text-slate-500">{t("U senga darslarda hamroh bo‘ladi")}</p>
                 <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4" role="radiogroup" aria-label={t("Qahramonlar")}>
-                    {charactersFor(gender ?? user.profile.gender).map((c, i) => (
+                    {charactersFor(gender ?? user.profile.gender).filter((c) => !missingGlb.has(c.id)).map((c, i) => (
                       <motion.button
                         key={c.id}
                         role="radio"
