@@ -4,6 +4,10 @@
 
 export const RU: Record<string, string> = {
   // ---- Duel va mehmon rejimi ----
+  "Yana birga o‘qiymiz!": "Снова учимся вместе!",
+  "O‘yin orqali o‘qish — bepul": "Учёба через игру — бесплатно",
+  "Maktab darsliklari va 5 bosqichli testlar — 6 ta fan": "Школьные учебники и тесты из 5 уровней — 6 предметов",
+  "Har bir to‘g‘ri javob uchun ball, qahramonga mukofot": "Баллы за каждый правильный ответ, награды для героя",
   "{c} to‘g‘ri": "{c} верно",
   "Duel: boshqa bola bilan bellash!": "Дуэль: сразись с другим ребёнком!",
   "60 soniya, bir xil savollar — kim ko‘proq to‘g‘ri javob beradi?": "60 секунд, одинаковые вопросы — кто ответит правильно больше?",

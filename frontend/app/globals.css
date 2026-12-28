@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Planshet va undan katta ekran. Yonboshlatilgan telefon ham keng, lekin past — balandlik sharti uni ajratadi. */
+@custom-variant tablet (@media (min-width: 48rem) and (min-height: 30rem));
+
 @theme inline {
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --color-brand-50: #eff6ff;
@@ -43,13 +46,15 @@ body::before {
   background-size: cover, auto;
   background-position: center top, 0 0;
 }
-/* Kompyuterda chapdagi yon panel (w-72) uchun kontentga joy. */
+/* Kompyuterda chapdagi yon panel (w-72) uchun kontentga joy.
+   Faqat KO‘RINIB turgan panel hisobga olinadi: Next.js oldingi sahifani yashirin (display: none) holda xotirada saqlaydi,
+   shunda yon paneli yo‘q sahifa (masalan, ro‘yxatdan o‘tish) o‘ngga surilib qolmasin. */
 @media (min-width: 64rem) {
-  body:has(.app-sidebar) {
+  body:has(.app-sidebar:not([style*="display: none"]):not([style*="display: none"] *)) {
     padding-left: 18rem;
     transition: padding-left 0.3s;
   }
-  html[data-sidebar="collapsed"] body:has(.app-sidebar) {
+  html[data-sidebar="collapsed"] body:has(.app-sidebar:not([style*="display: none"]):not([style*="display: none"] *)) {
     padding-left: 5rem;
   }
 }

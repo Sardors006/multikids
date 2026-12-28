@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookOpen, ChartColumn, CircleAlert, CircleCheck, ClipboardList, House, Lock, LogIn, LogOut, Swords, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sun, TriangleAlert, UserRound, WifiOff, X, type LucideIcon } from "lucide-react";
 import { rememberNext, useAuth } from "@/lib/auth";
 import { api, childStore } from "@/lib/api";
@@ -59,6 +59,30 @@ export function Logo({ locked = false, compact = false, iconOnly = false }: { lo
   );
 }
 
+/** Parol ko‘zi: bosilganda ko‘z pirpiraydi, yashirilganda ustiga chiziq tortiladi. */
+function EyeToggleIcon({ open }: { open: boolean }) {
+  const still = useReducedMotion();
+  return (
+    <motion.svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-6"
+      whileTap={still ? undefined : { scale: 0.8 }}
+    >
+      <motion.g key={String(open)} style={{ originX: "50%", originY: "50%" }} initial={still ? false : { scaleY: 0.1 }} animate={{ scaleY: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16 }}>
+        <path d="M2.1 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.8 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.8 0" />
+        <circle cx="12" cy="12" r="3" />
+      </motion.g>
+      <motion.path d="M4 3.5 20 20.5" initial={false} animate={{ pathLength: open ? 0 : 1, opacity: open ? 0 : 1 }} transition={{ duration: still ? 0 : 0.25, ease: "easeOut" }} />
+    </motion.svg>
+  );
+}
+
 export function Field({
   label,
   error,
@@ -80,17 +104,18 @@ export function Field({
           type={isPwd && show ? "text" : type}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-err` : undefined}
-          className={`h-13 w-full rounded-2xl border-2 bg-blue-50/40 px-4 py-3 text-base outline-none transition focus:border-blue-500 focus:bg-white ${error ? "border-red-400" : "border-blue-100"}`}
+          className={`h-13 w-full rounded-2xl border-2 bg-blue-50/40 ${isPwd ? "pl-4 pr-13" : "px-4"} py-3 text-base outline-none transition focus:border-blue-500 focus:bg-white ${error ? "border-red-400" : "border-blue-100"}`}
           {...rest}
         />
         {isPwd && (
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl px-3 py-1.5 text-sm font-bold text-blue-700 hover:bg-blue-100"
+            className="absolute right-1.5 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xl text-blue-700 transition-colors hover:bg-blue-100"
+            title={show ? t("Parolni yashirish") : t("Parolni ko‘rsatish")}
             aria-label={show ? t("Parolni yashirish") : t("Parolni ko‘rsatish")}
           >
-            {show ? t("Yashirish") : t("Ko‘rsatish")}
+            <EyeToggleIcon open={show} />
           </button>
         )}
       </div>

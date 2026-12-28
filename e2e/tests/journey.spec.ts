@@ -31,7 +31,6 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByLabel("Ismingiz").fill("Aziz");
   await page.getByLabel("Email manzil").fill(email);
   await page.getByLabel("Parol", { exact: true }).fill("secret123");
-  await page.getByLabel("Parolni tasdiqlang").fill("secret123");
 
   // Rozilik belgilanmasa — ro‘yxatdan o‘tib bo‘lmaydi
   await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
@@ -291,7 +290,6 @@ test("faqat 1–4-sinflar: onboarding'da modul tanlovi yo‘q, sinf almashtirish
   await page.getByLabel("Ismingiz").fill("Dilnoza");
   await page.getByLabel("Email manzil").fill(uniqueEmail());
   await page.getByLabel("Parol", { exact: true }).fill("secret123");
-  await page.getByLabel("Parolni tasdiqlang").fill("secret123");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Ro‘yxatdan o‘tish" }).click();
   await page.waitForURL("**/onboarding");
