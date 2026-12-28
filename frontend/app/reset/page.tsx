@@ -20,7 +20,6 @@ export default function ResetPage() {
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") ?? "");
     if (password.length < 6) return setError(t("Parol kamida 6 belgidan iborat bo‘lsin"));
-    if (password !== fd.get("confirm")) return setError(t("Parollar bir xil emas"));
     setBusy(true);
     setError("");
     try {
@@ -59,7 +58,6 @@ export default function ResetPage() {
           <form onSubmit={onSubmit} noValidate className="mt-3 space-y-4">
             {error && <Alert>{error}</Alert>}
             <Field label={t("Yangi parol")} name="password" type="password" autoComplete="new-password" />
-            <Field label={t("Parolni tasdiqlang")} name="confirm" type="password" autoComplete="new-password" />
             <Button type="submit" loading={busy} className="w-full">
               {t("Parolni yangilash")}
             </Button>

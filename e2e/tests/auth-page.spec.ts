@@ -58,3 +58,23 @@ test("parol ko‘zi: ikonka parolni ko‘rsatadi va yashiradi", async ({ page })
   await page.getByRole("button", { name: "Parolni yashirish" }).click();
   await expect(pwd).toHaveAttribute("type", "password");
 });
+
+test("parolni tiklash: bitta parol maydoni, tasdiqlashsiz yangilanadi", async ({ page }) => {
+  let body: unknown;
+  await page.route("**/api/auth/reset", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { ok: true }, headers: { "Access-Control-Allow-Origin": "http://localhost:3100", "Access-Control-Allow-Credentials": "true" } });
+  });
+  await page.goto("/reset?token=sinov-token");
+  await expect(page.locator('main form input')).toHaveCount(1);
+  const submit = page.getByRole("button", { name: "Parolni yangilash" });
+  await page.getByLabel("Yangi parol", { exact: true }).fill("123");
+  await submit.click();
+  await expect(page.getByText("Parol kamida 6 belgidan iborat bo‘lsin")).toBeVisible();
+  await page.getByLabel("Yangi parol", { exact: true }).fill("yangi123");
+  await page.screenshot({ path: "shots/auth-reset.png" });
+  await submit.click();
+  await expect(page.getByText("Parol yangilandi.", { exact: false })).toBeVisible();
+  expect(body).toEqual({ token: "sinov-token", password: "yangi123" });
+});
