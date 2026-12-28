@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CHARACTER_BY_ID, rewardLook } from "@/lib/data";
 import { useT } from "@/lib/i18n";
+import { useWebGL } from "@/lib/webgl";
 import type { MascotProps, Mood } from "./three/Mascot";
 import { MascotAvatar } from "./MascotAvatar";
 import { Ico } from "./ui";
@@ -32,23 +33,9 @@ const MOOD_LABEL: Record<Mood, string> = {
   wearing_rewards: "Mukofotlari bilan",
 };
 
-const noop = () => () => {};
-let webglCache: boolean | undefined;
-const webglSnapshot = () => (webglCache ??= hasWebGL());
-
-function hasWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
 export function MascotView(props: MascotProps & { className?: string; compact?: boolean }) {
   const t = useT();
-  // Serverda null (yuklanish holati), brauzerda WebGL mavjudligi — gidratsiya nomuvofiqligisiz.
-  const webgl = useSyncExternalStore(noop, webglSnapshot, () => null);
+  const webgl = useWebGL();
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
