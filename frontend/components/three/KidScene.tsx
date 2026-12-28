@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Gender } from "@/lib/api";
+import { StageReady } from "./StageReady";
 
 // Jins tanlash kartalaridagi 3D bolalar. Hammasi kod bilan "haykal qilib" yasaladi: silliq shar nuqtalari kerakli shaklga
 // suriladi, shuning uchun soch chizig‘i, yonoq va burun alohida bo‘laklar emas, yaxlit yumshoq yuza bo‘lib chiqadi.
@@ -28,13 +29,24 @@ const SHIRT = { boy: "#ffc145", girl: "#b79bff" };
 
 /* ---------- Haykal ---------- */
 
+/** Choksiz birlik shar. Nuqtalarni birlashtirish — eng sekin qadam, shuning uchun har bir zichlik bir marta hisoblanadi. */
+const spheres = new Map<number, THREE.BufferGeometry>();
+function unitSphere(detail: number) {
+  let g = spheres.get(detail);
+  if (!g) {
+    const raw = new THREE.IcosahedronGeometry(1, detail);
+    raw.deleteAttribute("normal");
+    raw.deleteAttribute("uv");
+    g = mergeVertices(raw, 1e-4); // umumiy nuqtalar — choksiz, silliq normallar
+    raw.dispose();
+    spheres.set(detail, g);
+  }
+  return g.clone();
+}
+
 /** Birlik shar yo‘nalishlarini `shape` ga ko‘ra suradi; `paint` berilsa, har bir nuqtaga rang yozadi. */
 function sculpt(detail: number, shape: (d: THREE.Vector3, out: THREE.Vector3) => void, paint?: (d: THREE.Vector3, out: THREE.Color) => void) {
-  const raw = new THREE.IcosahedronGeometry(1, detail);
-  raw.deleteAttribute("normal");
-  raw.deleteAttribute("uv");
-  const g = mergeVertices(raw, 1e-4); // umumiy nuqtalar — choksiz, silliq normallar
-  raw.dispose();
+  const g = unitSphere(detail);
   const pos = g.getAttribute("position");
   const colors = paint ? new Float32Array(pos.count * 3) : null;
   const d = new THREE.Vector3();
@@ -489,20 +501,25 @@ export default function KidScene({ onReady, ...kid }: KidProps & { onReady: () =
       frameloop={kid.reducedMotion ? "demand" : "always"}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power", toneMapping: THREE.NeutralToneMapping }}
       camera={{ position: [0, 0.05, 8], fov: 25 }}
-      onCreated={({ camera }) => {
-        camera.lookAt(0, -0.2, 0);
-        onReady();
-      }}
+      onCreated={({ camera }) => camera.lookAt(0, -0.2, 0)}
     >
       <hemisphereLight args={["#ffffff", "#ffe6d6", 1.9]} />
       <directionalLight position={[-2.5, 4, 6]} intensity={1.75} color="#fff8f0" />
       <directionalLight position={[4, 1.5, -3]} intensity={0.8} color={kid.gender === "girl" ? "#ffd0e6" : "#cfe4ff"} />
-      <Environment resolution={128} environmentIntensity={0.6}>
-        <Lightformer form="rect" intensity={2.4} position={[-2, 5, 4]} scale={[7, 4, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[5, 1, 2]} scale={[3, 6, 1]} color="#fff0e0" />
-        <Lightformer form="rect" intensity={1} position={[-5, 0, -2]} scale={[3, 6, 1]} color={kid.gender === "girl" ? "#ffdcec" : "#d6e8ff"} />
-      </Environment>
-      <Kid {...kid} />
+      <StageReady
+        env={`kid-${kid.gender}`}
+        intensity={0.6}
+        onReady={onReady}
+        lamps={
+          <>
+            <Lightformer form="rect" intensity={2.4} position={[-2, 5, 4]} scale={[7, 4, 1]} />
+            <Lightformer form="rect" intensity={1.2} position={[5, 1, 2]} scale={[3, 6, 1]} color="#fff0e0" />
+            <Lightformer form="rect" intensity={1} position={[-5, 0, -2]} scale={[3, 6, 1]} color={kid.gender === "girl" ? "#ffdcec" : "#d6e8ff"} />
+          </>
+        }
+      >
+        <Kid {...kid} />
+      </StageReady>
     </Canvas>
   );
 }

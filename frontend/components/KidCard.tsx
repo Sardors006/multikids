@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import type { Gender } from "@/lib/api";
@@ -21,6 +21,12 @@ export function KidCard({ gender, label, selected, onSelect }: { gender: Gender;
   const webgl = useWebGL();
   const reduced = useReducedMotion() ?? false;
   const [ready, setReady] = useState(false);
+  // Ikki 3D sahna bir paytda qurilsa, sahifa sezilarli to‘xtaydi: qiz bola sal keyinroq boshlanadi
+  const [start, setStart] = useState(gender === "boy");
+  useEffect(() => {
+    const id = setTimeout(() => setStart(true), 450);
+    return () => clearTimeout(id);
+  }, []);
   const look = useRef<KidLook>({ x: 0, y: 0, hover: false });
 
   function follow(e: PointerEvent<HTMLButtonElement>) {
@@ -63,7 +69,7 @@ export function KidCard({ gender, label, selected, onSelect }: { gender: Gender;
           <KidFace gender={gender} />
         </span>
         {/* Pastki yarmi doira bo‘ylab kesiladi, bosh va qo‘l esa doiradan chiqib turishi mumkin */}
-        {webgl && (
+        {webgl && start && (
           <span className={`pointer-events-none absolute inset-0 overflow-hidden rounded-b-full transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
             <KidScene gender={gender} selected={selected} look={look} reducedMotion={reduced} onReady={() => setReady(true)} />
           </span>

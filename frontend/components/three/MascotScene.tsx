@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { Mascot, type MascotProps } from "./Mascot";
+import { StageReady } from "./StageReady";
 import { CHARACTER_BY_ID, isVehicle } from "@/lib/data";
 
 /**
@@ -51,17 +52,21 @@ export default function MascotScene(props: MascotProps & { compact?: boolean; pa
       <hemisphereLight args={["#ffffff", "#cdebd6", studio ? 0.7 : 1.15]} />
       <directionalLight position={[3, 5, 4]} intensity={studio ? 1.3 : 1.6} />
       <directionalLight position={[-4, 2, -2]} intensity={0.5} color="#a8dcbb" />
-      {studio && (
-        <>
-          <directionalLight position={[-1.5, 3.5, -4]} intensity={0.9} color="#fff1dd" />
-          <Environment resolution={128} environmentIntensity={0.7}>
+      {studio && <directionalLight position={[-1.5, 3.5, -4]} intensity={0.9} color="#fff1dd" />}
+      <StageReady
+        key={props.id} // yangi qahramonning shaderlari ham ko‘rinishidan oldin, orqa fonda tayyorlanadi
+        env={studio ? "studio" : undefined}
+        intensity={0.7}
+        lamps={
+          <>
             <Lightformer form="rect" intensity={2.4} position={[0, 5, 4]} scale={[8, 4, 1]} />
             <Lightformer form="rect" intensity={1.1} position={[-5, 2, 2]} scale={[3, 6, 1]} color="#cdebd6" />
             <Lightformer form="rect" intensity={1.3} position={[5, 1, -3]} scale={[3, 6, 1]} color="#fde7d0" />
-          </Environment>
-        </>
-      )}
-      <Mascot {...props} />
+          </>
+        }
+      >
+        <Mascot {...props} />
+      </StageReady>
       <BlobShadow vehicle={vehicle} />
     </Canvas>
   );

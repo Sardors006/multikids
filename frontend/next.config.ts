@@ -50,6 +50,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
       },
       {
+        // 3D sahnalarning yorug‘lik xaritalari (har biri ~38 KB)
+        source: "/env/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+      {
         // Asosiy xavfsizlik sarlavhalari: sayt boshqa saytga ramka ichida qo‘yilmaydi, MIME aldovi va ortiqcha ruxsatlar yo‘q.
         source: "/:path*",
         headers: [
