@@ -12,7 +12,7 @@ import { MascotView } from "@/components/MascotView";
 import { CHARACTER_BY_ID, GRADES, charactersFor, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { afterAuthPath, useAuth, useRequireUser } from "@/lib/auth";
 import { api, type Gender, type HeroInfo } from "@/lib/api";
-import { KidFace } from "@/components/KidFace";
+import { KidCard } from "@/components/KidCard";
 import { useCurriculum } from "@/lib/curriculum";
 import { useMissingGlbHeroes } from "@/lib/glbHeroes";
 
@@ -123,20 +123,7 @@ export default function Onboarding() {
                 <h1 className="mb-6 text-center text-3xl font-black text-blue-950">{t("Sen o‘g‘il bolamisan yoki qiz bola?")}</h1>
                 <div className="grid grid-cols-2 gap-4 sm:gap-6" role="radiogroup" aria-label={t("Jins")}>
                   {([["boy", "O‘g‘il bola"], ["girl", "Qiz bola"]] as const).map(([g, title]) => (
-                    <motion.button
-                      key={g}
-                      type="button"
-                      role="radio"
-                      aria-checked={gender === g}
-                      onClick={() => setGender(g)}
-                      whileHover={{ y: -6 }}
-                      whileTap={{ scale: 0.97 }}
-                      className={`relative flex flex-col items-center gap-3 rounded-3xl bg-white p-5 ring-2 transition sm:p-8 ${gender === g ? "ring-blue-500 shadow-[0_8px_0_var(--color-blue-200)]" : "ring-blue-100 hover:ring-blue-300"}`}
-                    >
-                      {gender === g && <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-white"><Check aria-hidden className="size-4" strokeWidth={3} /></span>}
-                      <KidFace gender={g} size={140} />
-                      <span className="text-2xl font-black text-blue-950">{t(title)}</span>
-                    </motion.button>
+                    <KidCard key={g} gender={g} label={t(title)} selected={gender === g} onSelect={() => setGender(g)} />
                   ))}
                 </div>
                 <div className="mt-8 flex justify-center">
