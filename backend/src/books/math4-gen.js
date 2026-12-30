@@ -455,12 +455,14 @@ const K = {
   },
 };
 
-/** Mavzu uchun 6 ta savol (urug‘ — mavzu ID si, takrorlanuvchilar chiqarib tashlanadi). */
-export function mathQuestions(id, kind, count = 6) {
-  const r = rng(`m4:${id}`);
+export { f, num, Q, pick, int, NAMES };
+
+/** Mavzu uchun 6 ta savol (urug‘ — sinf va mavzu ID si, takrorlanuvchilar chiqarib tashlanadi). */
+export function buildQuestions(kinds, seed, id, kind, count = 6) {
+  const r = rng(`${seed}:${id}`);
   const [name, arg] = kind.split(":");
-  const gen = K[name];
-  if (!gen) throw new Error(`math4: noma’lum tur ${kind}`);
+  const gen = kinds[name];
+  if (!gen) throw new Error(`${seed}: noma’lum tur ${kind}`);
   const out = [];
   const seen = new Set();
   for (let i = 0; out.length < count && i < count * 8; i++) {
@@ -476,5 +478,5 @@ export function mathQuestions(id, kind, count = 6) {
 }
 
 /** Ixcham yozuv: t(id, darsRaqami, "o‘zbekcha", "русский", tur) */
-export const mt = (id, lesson, uz, ru, kind) => ({ id, lesson, title: L(uz, ru), questions: mathQuestions(id, kind) });
+export const mt = (id, lesson, uz, ru, kind) => ({ id, lesson, title: L(uz, ru), questions: buildQuestions(K, "m4", id, kind) });
 export const mreview = (id, uz, ru) => ({ id, review: true, title: L(uz, ru) });

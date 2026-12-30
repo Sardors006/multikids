@@ -17,6 +17,14 @@ import matem2 from "./matematika-1-2.js";
 import tabiiy1 from "./tabiiy-fanlar-1-1.js";
 import tabiiy2 from "./tabiiy-fanlar-1-2.js";
 import ingliz1 from "./ingliz-tili-1.js";
+// 3-sinf
+import matem31 from "./matematika-3-1.js";
+import matem32 from "./matematika-3-2.js";
+import onaTili31 from "./ona-tili-3-1.js";
+import onaTili32 from "./ona-tili-3-2.js";
+import tabiiy31 from "./tabiiy-fanlar-3-1.js";
+import rus3 from "./rus-tili-3.js";
+import ingliz3 from "./ingliz-tili-3.js";
 // 4-sinf
 import matem41 from "./matematika-4-1.js";
 import matem42 from "./matematika-4-2.js";
@@ -32,6 +40,7 @@ import ingliz4 from "./ingliz-tili-4.js";
 export const BOOK_QUIZ_LENGTH = 10;
 const RAW = [
   alifbe, onaTili1, onaTili2, oqish1, oqish2, matem1, matem2, tabiiy1, tabiiy2, ingliz1,
+  onaTili31, onaTili32, matem31, matem32, tabiiy31, rus3, ingliz3,
   onaTili41, onaTili42, onaTili43, oqish41, matem41, matem42, matem43, tabiiy41, rus4, ingliz4,
 ];
 

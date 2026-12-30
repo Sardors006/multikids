@@ -165,7 +165,7 @@ function GradeLocked({ grade }: { grade: number | null }) {
         <Lock aria-hidden className="size-10" strokeWidth={2.25} />
       </span>
       <h1 className="mt-5 text-2xl font-black text-blue-950">{grade ? t("{n}-sinf darsliklari tez orada", { n: grade }) : t("Darsliklar tez orada")}</h1>
-      <p className="mt-2 max-w-md font-semibold text-slate-600">{t("Hozircha darsliklar 1- va 4-sinf uchun bor. Sinfingiz darsliklari qo‘shilgach, bu bo‘lim o‘zi ochiladi.")}</p>
+      <p className="mt-2 max-w-md font-semibold text-slate-600">{t("Hozircha darsliklar 1-, 3- va 4-sinf uchun bor. Sinfingiz darsliklari qo‘shilgach, bu bo‘lim o‘zi ochiladi.")}</p>
     </div>
   );
 }

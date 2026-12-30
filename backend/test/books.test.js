@@ -187,3 +187,41 @@ test("1-sinf matematika va tabiiy fanlar: hisob o‘yinlari to‘g‘ri, rasmlar
   const quiz = (await t.call("GET", "/api/books/topics/matematika-1-1.sanoq/quiz", { token })).body;
   assert.ok(quiz.questions.some((q) => q.counts?.length > 0), "sanash savolida rasmlar soni keladi");
 });
+
+test("3-sinf darsliklari: 7 ta kitob, savollar to‘g‘ri tuzilgan, hisoblar mustaqil tekshiriladi", async () => {
+  const g3 = BOOKS.filter((b) => b.grade === 3);
+  assert.equal(g3.length, 7, "3-sinf: 7 ta darslik");
+  assert.deepEqual([...new Set(g3.map((b) => b.subject))].sort(), ["english", "mathematics", "native-language", "natural-science", "russian"]);
+  let computed = 0;
+  for (const b of g3)
+    for (const tp of topicsOf(b)) {
+      assert.ok(tp.questions.length >= (b.subject === "mathematics" ? 6 : 5), `${tp.id}: savollar yetarli`);
+      for (const q of tp.review ? [] : tp.questions) {
+        const opts = q.options.map((o) => o.uz);
+        assert.equal(opts.length, 3, q.id);
+        assert.ok(!opts.some((o) => /NaN|undefined|Infinity/.test(o)) && !/NaN|undefined/.test(q.prompt.uz + q.prompt.ru), q.id);
+        // «12 × 3 = ?» ko‘rinishidagi har bir misol generatorsiz qayta hisoblanadi
+        const m = b.subject === "mathematics" && q.prompt.uz.match(/^([\d\s()+−×:]+) = \?( \(qoldiqli\))?$/);
+        if (!m) continue;
+        const js = m[1].replace(/\s/g, "").replace(/−/g, "-").replace(/×/g, "*").replace(/:/g, "/");
+        const value = Function(`return ${js}`)();
+        const n = (o) => o.replace(/ \(.*/, "").replace(/\s/g, "");
+        if (m[2]) {
+          const [a, d] = js.split("/").map(Number);
+          assert.equal(opts[0].replace(/(\d) (?=\d{3})/g, "$1"), `${Math.floor(a / d)} (qoldiq ${a % d})`, q.id);
+        } else {
+          assert.equal(n(opts[0]), String(value), `${q.id}: ${q.prompt.uz}`);
+          assert.ok(opts.slice(1).every((o) => n(o) !== String(value)), q.id);
+        }
+        computed++;
+      }
+    }
+  assert.ok(computed > 150, `${computed} ta misol tekshirildi`);
+
+  const { token } = await t.signup("books-grade3", { grade: 3, subject: "mathematics", mascot: "kitobdost" });
+  const list = (await t.call("GET", "/api/books", { token })).body.books;
+  assert.equal(list.length, 7);
+  assert.ok(list.every((b) => b.grade === 3));
+  assert.equal((await t.call("GET", "/api/books/topics/matematika-3-1.qoshish-16/quiz", { token })).body.questions.length, 6);
+  assert.equal((await t.call("GET", "/api/books/topics/rus-tili-4.leto/quiz", { token })).status, 403, "4-sinf darsligi yopiq");
+});
