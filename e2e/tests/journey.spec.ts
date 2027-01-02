@@ -55,6 +55,25 @@ test("to‘liq yo‘l: ro‘yxatdan o‘tish → qahramon/sinf/fan → test → 
   await page.getByRole("radio", { name: /Kosmonavt Bek/ }).click();
   await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
   await page.getByRole("button", { name: /Davom etish/ }).click();
+  // Dizayn: tanlanadi → ko‘rinishi chiqadi → yoqmasa tahrirlanadi → davom etish bilan saqlanadi
+  const html = page.locator("html");
+  await expect(page.getByRole("heading", { name: "Saytingiz qanday rangda bo‘lsin?" })).toBeVisible();
+  await expect(html).not.toHaveAttribute("data-main");
+  await page.getByRole("button", { name: /Asalari/ }).click();
+  await expect(page.getByRole("heading", { name: "Saytingiz shunday ko‘rinadi!" })).toBeVisible();
+  await expect(page.getByTestId("design-mock")).toContainText("Salom, Aziz!");
+  await expect(html).toHaveAttribute("data-main", "yellow");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Tahrirlash" }).click();
+  await page.getByRole("radiogroup", { name: "Asosiy rang" }).getByRole("radio", { name: "Ko‘k" }).click();
+  await page.getByRole("radiogroup", { name: "Fon" }).getByRole("radio", { name: "Oq" }).click();
+  await page.getByRole("radiogroup", { name: "Naqsh" }).getByRole("radio", { name: "Yulduzlar" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: /Davom etish/ }).click();
+  await page.getByRole("radio", { name: /3-sinf/ }).click();
+  await page.reload(); // sahifa yangilansa ham dizayn joyida
+  await expect(html).toHaveAttribute("data-main", "blue");
+  await expect(html).toHaveAttribute("data-pattern", "stars");
   await page.getByRole("radio", { name: /3-sinf/ }).click();
   await page.getByRole("button", { name: "Tasdiqlash" }).click();
   await page.getByRole("radio", { name: /Matematika/ }).click();
@@ -302,6 +321,8 @@ test("faqat 1–4-sinflar: onboarding'da modul tanlovi yo‘q, sinf almashtirish
   await page.getByRole("radio", { name: /Bulutcha/ }).click();
   await page.getByRole("button", { name: "Shu qahramonni tanlayman" }).click();
   await page.getByRole("button", { name: /Davom etish/ }).click();
+  await page.getByRole("button", { name: /Shirin orzu/ }).click();
+  await page.getByRole("button", { name: /Davom etish/ }).click();
   await expect(page.locator("main").getByRole("radio")).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /5-sinf/ })).toHaveCount(0);
 
@@ -471,12 +492,16 @@ test("darsliklar: fan moduli → mavzuni qidirish → savollar, qahramon o‘ng 
   await page.screenshot({ path: "test-results/darsliklar-ru.png" });
 });
 
-test("darsliklar faqat o‘z sinfi uchun: 2-sinfda bo‘lim yopiq", async ({ page, request }) => {
+test("darsliklar faqat o‘z sinfi uchun: 2-sinf o‘z kitoblarini ko‘radi", async ({ page, request }) => {
   await loginViaApi(page, request, { grade: 2, subject: "mathematics", mascot: "kitobdost", gender: "boy" });
   await page.goto("/darsliklar");
-  await expect(page.getByRole("heading", { name: "2-sinf darsliklari tez orada" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^O‘qish/ })).toHaveCount(0);
-  await page.screenshot({ path: "test-results/darsliklar-locked.png" });
+  await expect(page.getByRole("heading", { name: "2-sinf darsliklari tez orada" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^O‘qish/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Matematika/ }).click();
+  await expect(page.getByRole("button", { name: "Matematika · 2-qism" })).toBeVisible();
+  await page.getByRole("button", { name: "O‘nlikkacha to‘ldirib hisoblash" }).click();
+  await page.getByRole("button", { name: /31 \+ 9 ko‘rinishida/ }).first().click();
+  await expect(page.getByText("Raund 1/6")).toBeVisible();
 });
 
 test("1-sinf matematika va tabiiy fanlar darsliklari: sanash rasmlari ikonka, savollar o‘ynaladi", async ({ page, request }) => {

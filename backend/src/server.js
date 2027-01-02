@@ -13,6 +13,7 @@ import { TESTS } from "./tests.js";
 import { limit, reset as resetLimit } from "./rateLimit.js";
 import { hasConsent, recordConsent, pinStatus, setPin, checkPin, overview, deleteChild, deleteAccount, requestPasswordReset, resetPassword } from "./parent.js";
 import { listShop, buyItem, equipItem, getDaily, answerDaily, getWeekly, claimWeekly, listHeroes, assertHeroUnlocked } from "./gamification.js";
+import { isDesign } from "./design.js";
 import { GRADES, SUBJECTS, subjectsForGrade, isOffered, READY_MIN_QUESTIONS } from "./curriculum.js";
 import { getHint, hintsEnabled } from "./hints.js";
 import { listBooks, searchTopics, startBookQuiz, checkBookAnswer } from "./books/index.js";
@@ -222,6 +223,7 @@ const profileSchema = z.object({
   name: z.string().trim().min(2).max(30).optional(),
   mascot: z.enum(MASCOTS).optional(),
   gender: z.enum(["boy", "girl"]).optional(),
+  design: z.string().refine(isDesign).optional(),
   grade: gradeSchema.optional(),
   subject: z.enum(SUBJECTS).optional(),
   locale: z.enum(["uz", "ru"]).optional(),

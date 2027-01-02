@@ -29,4 +29,4 @@ export function saveAppearance(v: { theme: Theme; size: FontSize }) {
 }
 
 /** Sahifa chizilishidan oldin ishlaydigan qisqa skript (miltillashning oldini oladi). */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var v=JSON.parse(localStorage.getItem("${KEY}")||"{}");var d=v.theme==="dark"||(v.theme==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.theme=d?"dark":"light";e.dataset.size=v.size||"normal";if(localStorage.getItem("multikids-sidebar")==="collapsed")e.dataset.sidebar="collapsed"}catch(x){}})()`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var v=JSON.parse(localStorage.getItem("${KEY}")||"{}");var d=v.theme==="dark"||(v.theme==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.theme=d?"dark":"light";e.dataset.size=v.size||"normal";var k=(localStorage.getItem("multikids-design")||"").split("-");if(k.length===4){e.dataset.main=k[0];e.dataset.accent=k[1];e.dataset.pattern=k[3]}if(localStorage.getItem("multikids-sidebar")==="collapsed")e.dataset.sidebar="collapsed"}catch(x){}})()`;

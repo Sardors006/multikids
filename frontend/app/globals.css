@@ -59,7 +59,7 @@ body::before {
   }
 }
 
-html[data-theme="dark"] body::before {
+html[data-theme="dark"]:not([data-main]) body::before {
   display: none;
 }
 
@@ -130,49 +130,49 @@ html[data-theme="dark"] body {
   background-image: radial-gradient(circle at 10% 0%, #163826 0, transparent 40%), radial-gradient(circle at 100% 30%, #12301f 0, transparent 35%);
 }
 html[data-theme="dark"] .bg-white {
-  background-color: #13261b;
+  background-color: var(--surface, #13261b);
 }
 html[data-theme="dark"] .bg-white\/85 {
-  background-color: rgb(19 38 27 / 0.85);
+  background-color: color-mix(in oklab, var(--surface, #13261b) 85%, transparent);
 }
 html[data-theme="dark"] .bg-white\/90 {
-  background-color: rgb(19 38 27 / 0.9);
+  background-color: color-mix(in oklab, var(--surface, #13261b) 90%, transparent);
 }
 html[data-theme="dark"] .focus\:bg-white:focus {
-  background-color: #13261b;
+  background-color: var(--surface, #13261b);
 }
 html[data-theme="dark"] .via-white {
-  --tw-gradient-via: #13261b;
+  --tw-gradient-via: var(--surface, #13261b);
 }
 html[data-theme="dark"] .to-white {
-  --tw-gradient-to: #13261b;
+  --tw-gradient-to: var(--surface, #13261b);
 }
 html[data-theme="dark"] .text-blue-950 {
-  color: #edf4f0;
+  color: var(--ink-950, #edf4f0);
 }
 html[data-theme="dark"] .text-blue-900,
 html[data-theme="dark"] .hover\:text-blue-900:hover {
-  color: #dce8e1;
+  color: var(--ink-900, #dce8e1);
 }
 html[data-theme="dark"] .text-blue-800 {
-  color: #c6d8cd;
+  color: var(--ink-800, #c6d8cd);
 }
 html[data-theme="dark"] .text-blue-700,
 html[data-theme="dark"] .hover\:text-blue-700:hover {
-  color: #8fd9a8;
+  color: var(--ink-700, #8fd9a8);
 }
 html[data-theme="dark"] .text-slate-800,
 html[data-theme="dark"] .text-slate-700 {
-  color: #d6e0da;
+  color: var(--ink-slate-7, #d6e0da);
 }
 html[data-theme="dark"] .text-slate-600 {
-  color: #b8c6be;
+  color: var(--ink-slate-6, #b8c6be);
 }
 html[data-theme="dark"] .text-slate-500 {
-  color: #9caea3;
+  color: var(--ink-slate-5, #9caea3);
 }
 html[data-theme="dark"] .text-slate-400 {
-  color: #80938a;
+  color: var(--ink-slate-4, #80938a);
 }
 html[data-theme="dark"] .text-emerald-700,
 html[data-theme="dark"] .text-emerald-800 {
@@ -204,7 +204,130 @@ html[data-theme="dark"] .text-lime-800 {
 }
 /* Ko‘k kartochkadagi oq/och matn qorong‘i mavzuda ham och qoladi */
 html[data-theme="dark"] .text-blue-100 {
-  color: #e6f1ea;
+  color: var(--ink-950, #e6f1ea);
+}
+
+/* ---------- O‘quvchi tanlagan dizayn ----------
+   <html data-main data-accent data-theme data-pattern> (lib/design.ts). Xuddi shu atributlar kichik namunalarga (DesignMock) ham qo‘yiladi,
+   shuning uchun bitta sahifada bir nechta dizaynni yonma-yon ko‘rsatish mumkin. Atribut yo‘q bo‘lsa — odatdagi yashil ko‘rinish. */
+[data-main="red"] { --h: 25; --hd: 25; --c: 0.2; --l5: 0.63; --l6: 0.55; }
+[data-main="orange"] { --h: 55; --hd: 42; --c: 0.17; --l5: 0.8; --l6: 0.75; }
+[data-main="yellow"] { --h: 90; --hd: 62; --c: 0.17; --l5: 0.89; --l6: 0.85; }
+[data-main="green"] { --h: 152; --hd: 152; --c: 0.14; --l5: 0.62; --l6: 0.53; }
+[data-main="teal"] { --h: 200; --hd: 200; --c: 0.1; --l5: 0.62; --l6: 0.52; }
+[data-main="blue"] { --h: 258; --hd: 258; --c: 0.19; --l5: 0.62; --l6: 0.54; }
+[data-main="purple"] { --h: 300; --hd: 300; --c: 0.2; --l5: 0.62; --l6: 0.54; }
+[data-main="pink"] { --h: 355; --hd: 355; --c: 0.2; --l5: 0.65; --l6: 0.56; }
+[data-accent="red"] { --ah: 25; --ahd: 25; --ac: 0.19; --al: 0.58; }
+[data-accent="orange"] { --ah: 55; --ahd: 42; --ac: 0.16; --al: 0.75; }
+[data-accent="yellow"] { --ah: 90; --ahd: 58; --ac: 0.16; --al: 0.84; }
+[data-accent="green"] { --ah: 152; --ahd: 152; --ac: 0.14; --al: 0.55; }
+[data-accent="teal"] { --ah: 200; --ahd: 200; --ac: 0.1; --al: 0.55; }
+[data-accent="blue"] { --ah: 258; --ahd: 258; --ac: 0.18; --al: 0.56; }
+[data-accent="purple"] { --ah: 300; --ahd: 300; --ac: 0.19; --al: 0.56; }
+[data-accent="pink"] { --ah: 355; --ahd: 355; --ac: 0.19; --al: 0.6; }
+[data-pattern="leaves"] { --pattern: url("/decor/pattern-leaves.svg"); }
+[data-pattern="stars"] { --pattern: url("/decor/pattern-stars.svg"); }
+[data-pattern="bubbles"] { --pattern: url("/decor/pattern-bubbles.svg"); }
+[data-pattern="hearts"] { --pattern: url("/decor/pattern-hearts.svg"); }
+[data-pattern="honeycomb"] { --pattern: url("/decor/pattern-honeycomb.svg"); }
+[data-pattern="clouds"] { --pattern: url("/decor/pattern-clouds.svg"); }
+
+:root {
+  --accent-500: #14b8a6;
+  --accent-700: #0f766e;
+}
+[data-main] {
+  --color-blue-50: oklch(0.975 calc(var(--c) * 0.08) var(--h));
+  --color-blue-100: oklch(0.94 calc(var(--c) * 0.2) var(--h));
+  --color-blue-200: oklch(0.885 calc(var(--c) * 0.38) var(--h));
+  --color-blue-300: oklch(0.81 calc(var(--c) * 0.58) var(--h));
+  --color-blue-400: oklch(0.72 calc(var(--c) * 0.8) var(--h));
+  --color-blue-500: oklch(var(--l5) var(--c) var(--h));
+  --color-blue-600: oklch(var(--l6) var(--c) var(--h));
+  --color-blue-700: oklch(0.48 calc(var(--c) * 0.85) var(--hd));
+  --color-blue-800: oklch(0.4 calc(var(--c) * 0.7) var(--hd));
+  --color-blue-900: oklch(0.35 calc(var(--c) * 0.6) var(--h));
+  --color-blue-950: oklch(0.25 calc(var(--c) * 0.4) var(--h));
+  --accent-500: oklch(var(--al) var(--ac) var(--ah));
+  --accent-700: oklch(0.48 calc(var(--ac) * 0.85) var(--ahd));
+  --on-primary: #fff;
+  --on-accent: #fff;
+  --surface: #fff;
+  --ink-950: var(--color-blue-950);
+  --ink-900: var(--color-blue-900);
+  --ink-800: var(--color-blue-800);
+  --ink-700: var(--color-blue-700);
+  --ink-slate-6: #475569;
+  --page-1: oklch(0.985 calc(var(--c) * 0.06) var(--h));
+  --page-2: oklch(0.935 calc(var(--ac) * 0.3) var(--ah));
+  --decor: oklch(0.8 calc(var(--ac) * 0.6) var(--ah) / 0.5);
+}
+[data-main="yellow"],
+[data-main="orange"] {
+  --on-primary: oklch(0.25 0.06 70);
+}
+[data-accent="yellow"],
+[data-accent="orange"] {
+  --on-accent: oklch(0.25 0.06 70);
+}
+[data-main][data-theme="dark"] {
+  --color-blue-50: oklch(0.27 calc(var(--c) * 0.22) var(--h));
+  --color-blue-100: oklch(0.32 calc(var(--c) * 0.3) var(--h));
+  --color-blue-200: oklch(0.4 calc(var(--c) * 0.42) var(--h));
+  --color-blue-300: oklch(0.52 calc(var(--c) * 0.55) var(--h));
+  --surface: oklch(0.215 calc(var(--c) * 0.1) var(--h));
+  --ink-950: oklch(0.96 calc(var(--c) * 0.06) var(--h));
+  --ink-900: oklch(0.92 calc(var(--c) * 0.1) var(--h));
+  --ink-800: oklch(0.87 calc(var(--c) * 0.2) var(--h));
+  --ink-700: oklch(0.82 calc(var(--c) * 0.6) var(--h));
+  --ink-slate-7: oklch(0.89 calc(var(--c) * 0.05) var(--h));
+  --ink-slate-6: oklch(0.81 calc(var(--c) * 0.06) var(--h));
+  --ink-slate-5: oklch(0.73 calc(var(--c) * 0.07) var(--h));
+  --ink-slate-4: oklch(0.64 calc(var(--c) * 0.07) var(--h));
+  --page-1: oklch(0.17 calc(var(--c) * 0.12) var(--h));
+  --page-2: oklch(0.13 calc(var(--ac) * 0.16) var(--ah));
+  --decor: oklch(0.55 calc(var(--ac) * 0.8) var(--ah) / 0.3);
+}
+html[data-main][data-theme="dark"] {
+  --color-slate-50: oklch(0.25 calc(var(--c) * 0.08) var(--h));
+  --color-slate-100: oklch(0.29 calc(var(--c) * 0.1) var(--h));
+}
+html[data-main] body {
+  background-color: var(--page-2);
+  background-image: none;
+}
+html[data-main] body::before {
+  background-image: linear-gradient(170deg, var(--page-1) 0%, var(--page-2) 100%);
+  background-size: auto;
+}
+html[data-main] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-main] body::after,
+.design-pattern {
+  background-color: var(--decor);
+  -webkit-mask: var(--pattern) center top / cover no-repeat;
+  mask: var(--pattern) center top / cover no-repeat;
+}
+html[data-main] .brand-mark {
+  background-color: var(--accent-500);
+  color: var(--on-accent);
+  box-shadow: 0 4px 0 var(--accent-700);
+}
+/* Sariq va to‘q sariq tugmada oq yozuv o‘qilmaydi — to‘q rang ishlatiladi */
+html[data-main] :is(.bg-blue-600, .bg-blue-500, .hover\:bg-blue-500:hover).text-white:not(.brand-mark) {
+  color: var(--on-primary);
+}
+html:is([data-main="yellow"], [data-main="orange"]):not([data-theme="dark"]) :is(.text-blue-600, .text-blue-500) {
+  color: var(--color-blue-700);
+}
+html[data-main][data-theme="dark"] :is(.text-blue-600, .text-blue-500) {
+  color: var(--ink-700);
 }
 
 /* Ota-ona hisobotini PDF qilib saqlash (brauzerda Chop etish → PDF): menyu, tugmalar va bezaklar yashiriladi */

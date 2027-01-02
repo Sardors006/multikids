@@ -17,6 +17,6 @@ export default defineConfig({
   ],
   webServer: [
     { command: "node backend.mjs", url: "http://localhost:4100/api/health", timeout: 240_000, reuseExistingServer: false },
-    { command: "npx next start -p 3100", cwd: "../frontend", env: { NEXT_DIST_DIR: ".next-e2e" }, url: "http://localhost:3100/login", timeout: 120_000, reuseExistingServer: false },
+    { command: "npx next start -p 3100", cwd: "../frontend", env: { NEXT_DIST_DIR: process.env.E2E_DIST || ".next-e2e" }, url: "http://localhost:3100/login", timeout: 120_000, reuseExistingServer: false },
   ],
 });

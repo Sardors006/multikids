@@ -12,11 +12,12 @@ import { MascotView } from "@/components/MascotView";
 import { CHARACTER_BY_ID, GRADES, charactersFor, type Grade, type MascotId, type Subject } from "@/lib/data";
 import { afterAuthPath, useAuth, useRequireUser } from "@/lib/auth";
 import { api, type Gender, type HeroInfo } from "@/lib/api";
+import { DesignStudio } from "@/components/DesignStudio";
 import { KidCard } from "@/components/KidCard";
 import { useCurriculum } from "@/lib/curriculum";
 import { useMissingGlbHeroes } from "@/lib/glbHeroes";
 
-type Step = "gender" | "character" | "welcome" | "grade" | "subject";
+type Step = "gender" | "character" | "welcome" | "design" | "grade" | "subject";
 
 export default function Onboarding() {
   const t = useT();
@@ -50,8 +51,8 @@ export default function Onboarding() {
     setGrade(p.grade);
     setSubject(p.subject);
     const wanted = new URLSearchParams(window.location.search).get("step") as Step | null;
-    const first: Step = !p.gender ? "gender" : !p.mascot ? "character" : !p.grade ? "grade" : "subject";
-    setStep(wanted && ["gender", "character", "grade", "subject"].includes(wanted) && p.gender ? wanted : first);
+    const first: Step = !p.gender ? "gender" : !p.mascot ? "character" : !p.grade ? (p.design ? "grade" : "design") : "subject";
+    setStep(wanted && ["gender", "character", "design", "grade", "subject"].includes(wanted) && p.gender ? wanted : first);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [user, step]);
 
@@ -71,10 +72,10 @@ export default function Onboarding() {
     }
   }
 
-  const labels = ["Men", "Qahramon", "Sinf", "Fan"];
-  const stepIndex = { gender: 0, character: 1, welcome: 1, grade: 2, subject: 3 }[step];
+  const labels = ["Men", "Qahramon", "Dizayn", "Sinf", "Fan"];
+  const stepIndex = { gender: 0, character: 1, welcome: 1, design: 2, grade: 3, subject: 4 }[step];
   const p = user.profile;
-  const afterGender: Step | "done" = !p.mascot ? "character" : !p.grade ? "grade" : !p.subject ? "subject" : "done";
+  const afterGender: Step | "done" = !p.mascot ? "character" : !p.grade ? (p.design ? "grade" : "design") : !p.subject ? "subject" : "done";
   const gradeIds = curriculum.grades();
   // Ota-ona yopgan fanlar tanlovda ko‘rinmaydi
   const subjectList = curriculum.subjects(grade).filter((x) => !(user?.child?.hiddenSubjects ?? []).includes(x.id));
@@ -87,7 +88,8 @@ export default function Onboarding() {
           <Logo locked compact />
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
-            <ThemeToggle />
+            {/* Dizayn qadamida fon (oq/qora) dizaynning o‘zida tanlanadi */}
+            {step !== "design" && <ThemeToggle />}
             <button
               type="button"
               onClick={() => {
@@ -106,8 +108,8 @@ export default function Onboarding() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <ol className="mb-6 flex items-center justify-center gap-2" aria-label={t("Qadamlar")}>
           {labels.map((l, i) => (
-            <li key={l} className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${i <= stepIndex ? "bg-blue-600 text-white" : "bg-white text-slate-400 ring-1 ring-blue-100"}`} aria-current={i === stepIndex ? "step" : undefined}>
-              {i + 1}. {t(l)}
+            <li key={l} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm sm:px-4 font-extrabold ${i <= stepIndex ? "bg-blue-600 text-white" : "bg-white text-slate-400 ring-1 ring-blue-100"}`} aria-current={i === stepIndex ? "step" : undefined}>
+              {i + 1}<span className={i === stepIndex ? "" : "max-sm:sr-only"}>. {t(l)}</span>
             </li>
           ))}
         </ol>
@@ -188,8 +190,19 @@ export default function Onboarding() {
                   {t("Salom, {name}!", { name: user.name })} <Ico icon={PartyPopper} className="text-amber-500" />
                 </h1>
                 <p className="mb-6 mt-2 text-lg text-slate-600">{t("Men {name}man. Birga o‘rganamiz!", { name: t(CHARACTER_BY_ID[mascot].name) })}</p>
-                <Button onClick={() => setStep(user.profile.grade ? "subject" : "grade")}>{t("Davom etish →")}</Button>
+                <Button onClick={() => setStep(!p.design ? "design" : p.grade ? "subject" : "grade")}>{t("Davom etish →")}</Button>
               </section>
+            )}
+            {step === "design" && (
+              <DesignStudio
+                saved={p.design}
+                name={user.name}
+                mascot={p.mascot}
+                busy={busy}
+                onDone={(design) => save({ design }, !p.grade ? "grade" : !p.subject ? "subject" : "done")}
+                onBack={() => (p.grade && p.subject ? router.push("/profile") : setStep("character"))}
+                backLabel={t("← Orqaga")}
+              />
             )}
             {step === "grade" && (
               <section>
@@ -211,7 +224,7 @@ export default function Onboarding() {
                   ))}
                 </div>
                 <div className="mt-8 flex justify-center gap-3">
-                  <Button variant="secondary" onClick={() => setStep("character")}>
+                  <Button variant="secondary" onClick={() => setStep("design")}>
                     {t("← Orqaga")}
                   </Button>
                   <Button disabled={!grade} loading={busy} onClick={() => grade && save({ grade }, "subject")}>

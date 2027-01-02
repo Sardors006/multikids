@@ -46,7 +46,7 @@ export function Logo({ locked = false, compact = false, iconOnly = false }: { lo
   const t = useT();
   const content = (
     <>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-500 text-white shadow-[0_4px_0_var(--color-blue-700)]">{t("M")}</span>
+      <span className="brand-mark grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-500 text-white shadow-[0_4px_0_var(--color-blue-700)]">{t("M")}</span>
       <span className={iconOnly ? "sr-only" : compact ? "max-[400px]:sr-only" : ""}>{t("MultiKids")}</span>
     </>
   );

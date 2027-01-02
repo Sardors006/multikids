@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CircleCheckBig, Flame, Hand, Lock, Medal, NotebookPen, Play, Rocket, Star, Swords, Target, Zap, type LucideIcon } from "lucide-react";
+import { CircleCheckBig, Flame, Hand, Lock, Medal, NotebookPen, Paintbrush, Play, Rocket, Star, Swords, Target, Zap, type LucideIcon } from "lucide-react";
 import { AppHeader, Alert, Card, Ico, btnClass } from "@/components/ui";
 import { MascotView } from "@/components/MascotView";
 import { SubjectBadge } from "@/components/SubjectBadge";
@@ -80,7 +80,7 @@ export default function Dashboard() {
               </div>
               <div className="mt-4 flex items-center gap-3">
                 <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-blue-100" role="progressbar" aria-label={t("Keyingi darajagacha")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={xpPct}>
-                  <motion.div className="h-full rounded-full bg-linear-to-r from-blue-500 to-teal-500" initial={{ width: 0 }} animate={{ width: `${xpPct}%` }} />
+                  <motion.div className="h-full rounded-full bg-linear-to-r/oklch from-blue-500 to-(--accent-500)" initial={{ width: 0 }} animate={{ width: `${xpPct}%` }} />
                 </div>
                 <span className="text-sm font-bold text-slate-600">
                   {child.xp} / {child.levelCeilXp} XP
@@ -94,7 +94,7 @@ export default function Dashboard() {
             </Card>
           )}
 
-          <section className="rounded-3xl bg-linear-to-br from-blue-700 to-teal-700 p-5 text-white shadow-[0_12px_30px_-14px_rgb(19_41_29/0.6)] sm:p-6">
+          <section className="rounded-3xl bg-linear-to-br/oklch from-blue-700 to-(--accent-700) p-5 text-white shadow-[0_12px_30px_-14px_rgb(19_41_29/0.6)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
               <span className="rounded-full bg-white/20 px-3 py-1">{gradeLabel(t, grade)}</span>
               <span className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1">
@@ -121,6 +121,18 @@ export default function Dashboard() {
               </Link>
             </div>
           </section>
+
+          {!user.profile.design && (
+            <Link href="/onboarding?step=design" className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-2 ring-violet-100 transition hover:ring-violet-300">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-violet-100 text-violet-800">
+                <Paintbrush aria-hidden className="size-7" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-black text-blue-950">{t("Yangi: sayt rangini o‘zing tanla!")}</span>
+                <span className="block text-sm font-semibold text-slate-600">{t("Sariq va qora, pushti va binafsha yoki o‘zing yasagan dizayn")}</span>
+              </span>
+            </Link>
+          )}
 
           <Link href="/duel" className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-2 ring-rose-100 transition hover:ring-rose-300">
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-rose-100 text-rose-600">

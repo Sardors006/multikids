@@ -2,7 +2,7 @@
 
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
-import { Lock, LockOpen, Monitor, Moon, Sun, Volume2 } from "lucide-react";
+import { Lock, LockOpen, Monitor, Moon, Paintbrush, Sun, Volume2 } from "lucide-react";
 import { AppHeader, Alert, Button, Card, Field, Ico } from "@/components/ui";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { GRADES, charactersFor, gradeLabel, type Grade, type MascotId, type Subject } from "@/lib/data";
@@ -246,6 +246,15 @@ function ProfileForm() {
           <InstallApp />
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-bold text-slate-700">{t("Ko‘rinish (shu qurilmada)")}</legend>
+            <Link href="/onboarding?step=design" className="flex items-center gap-4 rounded-2xl bg-blue-50 p-4 ring-2 ring-blue-100 transition hover:ring-blue-300">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white">
+                <Paintbrush aria-hidden className="size-6" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-black text-blue-950">{t("Sayt dizaynini o‘zgartirish")}</span>
+                <span className="block text-sm font-semibold text-slate-600">{t("Rang, fon va naqshni o‘zingiz tanlang")}</span>
+              </span>
+            </Link>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Mavzu")}>
               {([["light", Sun, t("Yorug‘")], ["dark", Moon, t("Qorong‘i")], ["system", Monitor, t("Tizim")]] as const).map(([v, icon, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={look.theme === v} onClick={() => changeLook({ theme: v })} className={`rounded-2xl px-4 py-2 font-bold ring-2 ${look.theme === v ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-slate-700 ring-blue-100 hover:ring-blue-300"}`}>

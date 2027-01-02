@@ -6,6 +6,7 @@ import { api, childStore, parentStore, tokenStore, type Profile, type Settings, 
 import { ConsentGate } from "@/components/ConsentGate";
 import { clearPwaCaches } from "@/components/PwaRegister";
 import { hasStoredLocale, useI18n } from "@/lib/i18n";
+import { syncDesign } from "@/lib/design";
 
 type AuthCtx = {
   user: User | null;
@@ -29,6 +30,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const serverLocale = user?.child?.locale;
     if (serverLocale && serverLocale !== "uz" && !hasStoredLocale()) setLocale(serverLocale);
   }, [user, setLocale]);
+
+  // Sayt rangi — bolaning o‘zi tanlagan dizayn. Chiqib ketilganda odatdagi ko‘rinish qaytadi
+  // (internet uzilib, profil kelmay qolsa — token bor, oxirgi dizayn turaveradi).
+  const design = user?.profile.design ?? null;
+  useEffect(() => {
+    if (!loading && (user || !tokenStore.get())) syncDesign(design);
+  }, [loading, user, design]);
 
   useEffect(() => {
     const request = tokenStore.get()

@@ -121,10 +121,13 @@ test("darsliklar qidiruvi: fan bo‘yicha, so‘z boshidan, ruscha ham; mashq qi
   assert.ok(focused.questions.length >= 1 && focused.questions.length < 6);
 });
 
-test("darsliklar faqat o‘quvchining sinfi uchun: 2-sinfda hozircha yopiq", async () => {
+test("darsliklar faqat o‘quvchining sinfi uchun: boshqa sinf darsliklari 2-sinfga yopiq", async () => {
   const { token } = await t.signup("books-grade2", { grade: 2, subject: "mathematics", mascot: "kitobdost" });
-  assert.deepEqual((await t.call("GET", "/api/books", { token })).body.books, [], "2-sinf uchun darslik yo‘q");
-  assert.deepEqual((await t.call("GET", "/api/books/search?subject=reading&q=qish", { token })).body.topics, []);
+  const list = (await t.call("GET", "/api/books", { token })).body.books;
+  assert.deepEqual(list.map((b) => b.id), ["ona-tili-2-1", "ona-tili-2-2", "oqish-2-1", "matematika-2-1", "matematika-2-2", "tabiiy-fanlar-2-1", "rus-tili-2", "ingliz-tili-2"]);
+  const found = (await t.call("GET", "/api/books/search?subject=reading", { token })).body.topics;
+  assert.ok(found.length > 0 && found.every((x) => x.bookId === "oqish-2-1"), "qidiruv ham faqat o‘z sinfidan");
+  assert.equal((await t.call("GET", "/api/books/topics/matematika-2-1.q31-9/quiz", { token })).body.questions.length, 6);
   assert.equal((await t.call("GET", "/api/books/topics/oqish-1-1.navroz/quiz", { token })).status, 403, "1-sinf darsligi yopiq");
 });
 
@@ -188,12 +191,12 @@ test("1-sinf matematika va tabiiy fanlar: hisob o‘yinlari to‘g‘ri, rasmlar
   assert.ok(quiz.questions.some((q) => q.counts?.length > 0), "sanash savolida rasmlar soni keladi");
 });
 
-test("3-sinf darsliklari: 7 ta kitob, savollar to‘g‘ri tuzilgan, hisoblar mustaqil tekshiriladi", async () => {
-  const g3 = BOOKS.filter((b) => b.grade === 3);
-  assert.equal(g3.length, 7, "3-sinf: 7 ta darslik");
-  assert.deepEqual([...new Set(g3.map((b) => b.subject))].sort(), ["english", "mathematics", "native-language", "natural-science", "russian"]);
+for (const [grade, count] of [[2, 8], [3, 8]]) test(`${grade}-sinf darsliklari: ${count} ta kitob, savollar to‘g‘ri tuzilgan, hisoblar mustaqil tekshiriladi`, async () => {
+  const own = BOOKS.filter((b) => b.grade === grade);
+  assert.equal(own.length, count);
+  assert.deepEqual([...new Set(own.map((b) => b.subject))].sort(), ["english", "mathematics", "native-language", "natural-science", "reading", "russian"]);
   let computed = 0;
-  for (const b of g3)
+  for (const b of own)
     for (const tp of topicsOf(b)) {
       assert.ok(tp.questions.length >= (b.subject === "mathematics" ? 6 : 5), `${tp.id}: savollar yetarli`);
       for (const q of tp.review ? [] : tp.questions) {
@@ -218,10 +221,11 @@ test("3-sinf darsliklari: 7 ta kitob, savollar to‘g‘ri tuzilgan, hisoblar mu
     }
   assert.ok(computed > 150, `${computed} ta misol tekshirildi`);
 
-  const { token } = await t.signup("books-grade3", { grade: 3, subject: "mathematics", mascot: "kitobdost" });
+  const { token } = await t.signup(`books-own-${grade}`, { grade, subject: "mathematics", mascot: "kitobdost" });
   const list = (await t.call("GET", "/api/books", { token })).body.books;
-  assert.equal(list.length, 7);
-  assert.ok(list.every((b) => b.grade === 3));
-  assert.equal((await t.call("GET", "/api/books/topics/matematika-3-1.qoshish-16/quiz", { token })).body.questions.length, 6);
+  assert.equal(list.length, count);
+  assert.ok(list.every((b) => b.grade === grade));
+  const math = grade === 2 ? "matematika-2-2.qoshish-50" : "matematika-3-1.qoshish-16";
+  assert.equal((await t.call("GET", `/api/books/topics/${math}/quiz`, { token })).body.questions.length, 6);
   assert.equal((await t.call("GET", "/api/books/topics/rus-tili-4.leto/quiz", { token })).status, 403, "4-sinf darsligi yopiq");
 });

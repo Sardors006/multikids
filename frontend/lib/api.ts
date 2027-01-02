@@ -10,7 +10,7 @@ export const API_URL =
 const TOKEN_KEY = "bilimdon-token";
 
 export type Gender = "boy" | "girl";
-export type Profile = { mascot: MascotId | null; gender: Gender | null; grade: Grade | null; subject: Subject | null };
+export type Profile = { mascot: MascotId | null; gender: Gender | null; design: string | null; grade: Grade | null; subject: Subject | null };
 export type ChildInfo = {
   id: string;
   locale: "uz" | "ru";

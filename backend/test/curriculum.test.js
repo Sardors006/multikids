@@ -24,7 +24,7 @@ test("o‘quv dasturi (ochiq): faqat 1–4-sinflar, 1-sinfda 5 fan (rus tilisiz)
 test("1–4 dan tashqari sinf (5–12, 0) va boshqa fanlar rad etiladi; profilda modul maydoni yo‘q", async () => {
   const { token } = await t.signup("g13", { grade: 3, subject: "mathematics" });
   const me = (await t.call("GET", "/api/me", { token })).body.user;
-  assert.deepEqual(Object.keys(me.profile).sort(), ["gender", "grade", "mascot", "subject"]);
+  assert.deepEqual(Object.keys(me.profile).sort(), ["design", "gender", "grade", "mascot", "subject"]);
   const parent = await t.parentToken(token);
   for (const grade of [0, 5, 7, 12, 13]) {
     assert.equal((await t.call("POST", "/api/me/grade", { token, parent, body: { grade } })).status, 400, `${grade}-sinfga o‘tish`);
